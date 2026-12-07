@@ -1,0 +1,84 @@
+service: cticptu-backend
+
+frameworkVersion: '3'
+
+package:
+  patterns:
+    - '!**'
+    - 'dist/scraper-handler.js'
+    - 'dist/api-handler.js'
+    - 'node_modules/@sparticuz/chromium/**'
+
+provider:
+  name: aws
+  runtime: nodejs20.x
+  region: sa-east-1
+  stage: ${opt:stage, 'prod'}
+  memorySize: 512
+  timeout: 30
+  logRetentionInDays: 14
+  tags:
+    Project: iftm
+    Service: cticptu
+  stackTags:
+    Project: iftm
+    Service: cticptu
+  environment:
+    NODE_ENV: ${self:provider.stage}
+    STAGE: ${self:provider.stage}
+    DYNAMODB_ENABLED: 'true'
+    DYNAMODB_TABLE_TICKETS: CticptuTickets-${self:provider.stage}
+    VIRTUALIF_LOGIN_URL: ${env:VIRTUALIF_LOGIN_URL, ''}
+    VIRTUALIF_TICKETS_URL: ${env:VIRTUALIF_TICKETS_URL, ''}
+    VIRTUALIF_USERNAME: ${env:VIRTUALIF_USERNAME, ''}
+    VIRTUALIF_PASSWORD: ${env:VIRTUALIF_PASSWORD, ''}
+    CORS_ALLOWED_ORIGINS: ${env:CORS_ALLOWED_ORIGINS, 'https://cticptu.web.app,https://cticptu.firebaseapp.com,http://localhost:3000'}
+  iam:
+    role:
+      statements:
+        - Effect: Allow
+          Action:
+            - dynamodb:GetItem
+            - dynamodb:PutItem
+            - dynamodb:UpdateItem
+            - dynamodb:Query
+            - dynamodb:Scan
+          Resource:
+            - !GetAtt CticptuTicketsTable.Arn
+            - !Sub '${CticptuTicketsTable.Arn}/index/*'
+
+functions:
+  scraper:
+    handler: dist/scraper-handler.handler
+    description: 'CTICPTU scheduled VirtualIF ticket scraper (Playwright + @sparticuz/chromium -> DynamoDB)'
+    memorySize: 1536
+    timeout: 120
+    tags:
+      Project: iftm
+      Service: cticptu
+    events:
+      # Every 15 minutes during business hours (Mon-Fri 07:00-19:00 BRT = 10:00-22:00 UTC)
+      - schedule:
+          name: cticptu-scraper-business-hours-${self:provider.stage}
+          description: 'Coleta agendada de chamados VirtualIF GSS (CTI Paracatu / IFTM)'
+          rate: cron(0/15 10-22 ? * MON-FRI *)
+          enabled: true
+
+resources:
+  Resources:
+    CticptuTicketsTable:
+      Type: AWS::DynamoDB::Table
+      Properties:
+        TableName: CticptuTickets-${self:provider.stage}
+        BillingMode: PAY_PER_REQUEST
+        AttributeDefinitions:
+          - AttributeName: id
+            AttributeType: S
+        KeySchema:
+          - AttributeName: id
+            KeyType: HASH
+        Tags:
+          - Key: Project
+            Value: iftm
+          - Key: Service
+            Value: cticptu

@@ -7,6 +7,9 @@
   "license": "UNLICENSED",
   "scripts": {
     "build": "nest build",
+    "build:lambda:scraper": "esbuild src/lambda/scraper.lambda.ts --bundle --platform=node --target=node20 --external:@sparticuz/chromium --external:playwright --external:playwright-core --external:chromium-bidi --external:class-transformer --external:class-validator --external:@nestjs/microservices --external:@nestjs/websockets --outfile=dist/scraper-handler.js",
+    "build:lambda": "npm run build:lambda:scraper",
+    "deploy:prod": "npm run build:lambda && serverless deploy --stage prod --region sa-east-1",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
     "start": "nest start",
     "start:dev": "nest start --watch",
@@ -30,6 +33,7 @@
     "@nestjs/platform-express": "^11.0.1",
     "@nestjs/schedule": "^6.1.1",
     "@nestjs/typeorm": "^11.0.0",
+    "@sparticuz/chromium": "^158.0.1",
     "better-sqlite3": "^12.6.2",
     "playwright": "^1.58.2",
     "reflect-metadata": "^0.2.2",

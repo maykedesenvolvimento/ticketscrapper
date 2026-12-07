@@ -51,7 +51,7 @@ export class ScraperService {
         let browser: Browser | null = null;
 
         try {
-            browser = await chromium.launch({ headless: true });
+            browser = await this.launchBrowser();
             const context = await browser.newContext();
             const page = await context.newPage();
 
@@ -73,6 +73,34 @@ export class ScraperService {
     // ---------------------------------------------------------------------------
     // Private helpers
     // ---------------------------------------------------------------------------
+
+    private async launchBrowser(): Promise<Browser> {
+        const customExecutable = process.env.CHROMIUM_EXECUTABLE_PATH;
+        if (customExecutable) {
+            this.logger.debug(`Launching Chromium via CHROMIUM_EXECUTABLE_PATH: ${customExecutable}`);
+            return chromium.launch({
+                headless: true,
+                executablePath: customExecutable,
+                args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+            });
+        }
+
+        const isLambda =
+            Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME) ||
+            process.env.USE_SPARTICUZ_CHROMIUM === 'true';
+
+        if (isLambda) {
+            this.logger.debug('Launching Chromium via @sparticuz/chromium for AWS Lambda');
+            const sparticuz = (await import('@sparticuz/chromium')).default;
+            return chromium.launch({
+                headless: true,
+                executablePath: await sparticuz.executablePath(),
+                args: sparticuz.args,
+            });
+        }
+
+        return chromium.launch({ headless: true });
+    }
 
     private async login(page: Page): Promise<void> {
         const loginUrl = this.configService.get<string>('virtualif.loginUrl');

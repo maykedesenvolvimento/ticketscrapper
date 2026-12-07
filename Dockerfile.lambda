@@ -1,0 +1,21 @@
+# Container image option for running the CTICPTU Playwright scraper on AWS Lambda
+# Build: docker build -f Dockerfile.lambda -t cticptu-scraper:latest .
+FROM public.ecr.aws/lambda/nodejs:20 AS builder
+
+WORKDIR /var/task
+COPY package.json yarn.lock ./
+RUN corepack enable && yarn install --frozen-lockfile --ignore-engines --ignore-scripts
+COPY tsconfig*.json nest-cli.json ./
+COPY src ./src
+RUN yarn build:lambda
+
+FROM public.ecr.aws/lambda/nodejs:20
+WORKDIR /var/task
+
+COPY --from=builder /var/task/dist/scraper-handler.js ./dist/scraper-handler.js
+COPY --from=builder /var/task/node_modules/@sparticuz/chromium ./node_modules/@sparticuz/chromium
+
+ENV DYNAMODB_ENABLED=true
+ENV USE_SPARTICUZ_CHROMIUM=true
+
+CMD ["dist/scraper-handler.handler"]
