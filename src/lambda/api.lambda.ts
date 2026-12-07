@@ -5,16 +5,15 @@ import type {
     Handler,
 } from 'aws-lambda';
 import configuration from '../config/configuration';
-import { ScraperService } from '../scraper/scraper.service';
+import type { ScrapeResult } from '../scraper/scraper.service';
 import { TicketsDynamoDbRepository } from '../tickets/tickets-dynamodb.repository';
-import { runScraperSync } from './scraper.lambda';
 
 export interface ApiLambdaDeps {
     dynamoRepo: Pick<
         TicketsDynamoDbRepository,
         'isEnabled' | 'getTableName' | 'findAll' | 'findOne' | 'upsertMany' | 'markAbsentAsResolved'
     >;
-    scraperService?: Pick<ScraperService, 'scrape'>;
+    scraperService?: { scrape(): Promise<ScrapeResult> };
     allowedOrigins?: string[];
     scrapeApiToken?: string;
 }
@@ -116,11 +115,40 @@ export async function handleApiRequest(
                     corsOrigin,
                 );
             }
-            const result = await runScraperSync({
-                scraperService: deps.scraperService,
-                dynamoRepo: deps.dynamoRepo,
-            });
-            return jsonResponse(200, result, corsOrigin);
+            const result = await deps.scraperService.scrape();
+            if (!result.success) {
+                return jsonResponse(
+                    200,
+                    {
+                        success: false,
+                        scrapedAt: result.scrapedAt.toISOString(),
+                        ticketsFound: 0,
+                        ticketsUpserted: 0,
+                        ticketsClosed: 0,
+                        error: result.error,
+                    },
+                    corsOrigin,
+                );
+            }
+            let ticketsUpserted = 0;
+            let ticketsClosed = 0;
+            if (deps.dynamoRepo.isEnabled()) {
+                ticketsUpserted = await deps.dynamoRepo.upsertMany(result.tickets);
+                ticketsClosed = await deps.dynamoRepo.markAbsentAsResolved(
+                    result.tickets.map((t) => t.id),
+                );
+            }
+            return jsonResponse(
+                200,
+                {
+                    success: true,
+                    scrapedAt: result.scrapedAt.toISOString(),
+                    ticketsFound: result.tickets.length,
+                    ticketsUpserted,
+                    ticketsClosed,
+                },
+                corsOrigin,
+            );
         }
 
         return jsonResponse(404, { message: 'Not Found' }, corsOrigin);
@@ -146,7 +174,6 @@ function getDefaultDeps(): ApiLambdaDeps {
 
         cachedDeps = {
             dynamoRepo: new TicketsDynamoDbRepository(configService),
-            scraperService: new ScraperService(configService),
             allowedOrigins,
             scrapeApiToken: process.env.SCRAPE_API_TOKEN || undefined,
         };

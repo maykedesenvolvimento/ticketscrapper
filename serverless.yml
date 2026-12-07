@@ -1,13 +1,12 @@
 service: cticptu-backend
 
 frameworkVersion: '3'
+useDotenv: true
 
 package:
+  individually: true
   patterns:
     - '!**'
-    - 'dist/scraper-handler.js'
-    - 'dist/api-handler.js'
-    - 'node_modules/@sparticuz/chromium/**'
 
 provider:
   name: aws
@@ -53,6 +52,9 @@ functions:
     description: 'CTICPTU read/sync HTTP API via AWS Lambda Function URL (DynamoDB)'
     memorySize: 256
     timeout: 30
+    package:
+      patterns:
+        - 'dist/api-handler.js'
     tags:
       Project: iftm
       Service: cticptu
@@ -68,13 +70,19 @@ functions:
         allowedMethods:
           - GET
           - POST
-          - OPTIONS
 
   scraper:
     handler: dist/scraper-handler.handler
     description: 'CTICPTU scheduled VirtualIF ticket scraper (Playwright + @sparticuz/chromium -> DynamoDB)'
     memorySize: 1536
     timeout: 120
+    package:
+      patterns:
+        - 'dist/scraper-handler.js'
+        - 'node_modules/@sparticuz/chromium/**'
+        - 'node_modules/modern-tar/**'
+        - 'node_modules/playwright/**'
+        - 'node_modules/playwright-core/**'
     tags:
       Project: iftm
       Service: cticptu
@@ -88,6 +96,14 @@ functions:
 
 resources:
   Resources:
+    ApiFunctionUrlInvokePermission:
+      Type: AWS::Lambda::Permission
+      Properties:
+        FunctionName: !GetAtt ApiLambdaFunction.Arn
+        Action: lambda:InvokeFunction
+        Principal: '*'
+        InvokedViaFunctionUrl: true
+
     CticptuTicketsTable:
       Type: AWS::DynamoDB::Table
       Properties:
