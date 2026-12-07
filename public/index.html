@@ -546,6 +546,7 @@
         </div>
     </div>
 
+    <script src="/config.js"></script>
     <script>
         /* ── Fix board height after DOM is ready ── */
         function fixBoardHeight() {
@@ -557,7 +558,12 @@
         }
 
         const INTERVAL = 60;
-        const API = '/tickets';
+        const API_BASE = (
+            new URLSearchParams(window.location.search).get('api') ||
+            (window.CTICPTU_CONFIG && window.CTICPTU_CONFIG.apiBaseUrl) ||
+            ''
+        ).replace(/\/+$/, '');
+        const API = `${API_BASE}/tickets`;
 
         const esc = s =>
             String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')

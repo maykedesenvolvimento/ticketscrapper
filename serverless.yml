@@ -48,6 +48,28 @@ provider:
             - !Sub '${CticptuTicketsTable.Arn}/index/*'
 
 functions:
+  api:
+    handler: dist/api-handler.handler
+    description: 'CTICPTU read/sync HTTP API via AWS Lambda Function URL (DynamoDB)'
+    memorySize: 256
+    timeout: 30
+    tags:
+      Project: iftm
+      Service: cticptu
+    url:
+      cors:
+        allowedOrigins:
+          - https://cticptu.web.app
+          - https://cticptu.firebaseapp.com
+          - http://localhost:3000
+        allowedHeaders:
+          - content-type
+          - x-scrape-token
+        allowedMethods:
+          - GET
+          - POST
+          - OPTIONS
+
   scraper:
     handler: dist/scraper-handler.handler
     description: 'CTICPTU scheduled VirtualIF ticket scraper (Playwright + @sparticuz/chromium -> DynamoDB)'
