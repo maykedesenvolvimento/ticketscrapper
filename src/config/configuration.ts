@@ -19,4 +19,15 @@ export default () => ({
     scraper: {
         cron: process.env.SCRAPER_CRON ?? '*/90 * * * * *',
     },
+    aws: {
+        region: process.env.AWS_REGION ?? 'sa-east-1',
+        accessKeyId: process.env.AWS_ACCESS_KEY_ID,
+        secretAccessKey: process.env.AWS_SECRET_ACCESS_KEY,
+        dynamodbEndpoint: process.env.DYNAMODB_ENDPOINT,
+        dynamodbTable: process.env.DYNAMODB_TABLE_TICKETS ?? 'CticptuTickets-prod',
+        dynamodbEnabled:
+            (process.env.DYNAMODB_ENABLED ?? '').toLowerCase() !== 'false' &&
+            ((process.env.DYNAMODB_ENABLED ?? '').toLowerCase() === 'true' ||
+                Boolean(process.env.DYNAMODB_TABLE_TICKETS)),
+    },
 });

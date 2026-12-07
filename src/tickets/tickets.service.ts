@@ -1,8 +1,9 @@
-import { Injectable, Logger, NotFoundException } from '@nestjs/common';
+import { Injectable, Logger, NotFoundException, Optional } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { Repository } from 'typeorm';
 import { Ticket } from './ticket.entity';
 import { type RawTicket } from '../scraper/scraper.service';
+import { TicketsDynamoDbRepository } from './tickets-dynamodb.repository';
 
 @Injectable()
 export class TicketsService {
@@ -11,6 +12,8 @@ export class TicketsService {
     constructor(
         @InjectRepository(Ticket)
         private readonly repo: Repository<Ticket>,
+        @Optional()
+        private readonly dynamoRepo?: TicketsDynamoDbRepository,
     ) { }
 
     /**
@@ -21,6 +24,16 @@ export class TicketsService {
 
         await this.repo.upsert(rawTickets, ['id']);
         this.logger.log(`Upserted ${rawTickets.length} ticket(s)`);
+
+        if (this.dynamoRepo?.isEnabled()) {
+            try {
+                await this.dynamoRepo.upsertMany(rawTickets);
+            } catch (error) {
+                const msg = error instanceof Error ? error.message : String(error);
+                this.logger.error(`DynamoDB upsert failed (SQLite preserved): ${msg}`);
+            }
+        }
+
         return rawTickets.length;
     }
 
@@ -39,11 +52,21 @@ export class TicketsService {
             )
             .getMany();
 
-        if (stale.length === 0) return 0;
+        if (stale.length > 0) {
+            for (const t of stale) t.status = 'RESOLVIDA';
+            await this.repo.save(stale);
+            this.logger.log(`Marked ${stale.length} absent active ticket(s) as resolved`);
+        }
 
-        for (const t of stale) t.status = 'RESOLVIDA';
-        await this.repo.save(stale);
-        this.logger.log(`Marked ${stale.length} absent active ticket(s) as resolved`);
+        if (this.dynamoRepo?.isEnabled()) {
+            try {
+                await this.dynamoRepo.markAbsentAsResolved(presentIds);
+            } catch (error) {
+                const msg = error instanceof Error ? error.message : String(error);
+                this.logger.error(`DynamoDB markAbsentAsResolved failed (SQLite preserved): ${msg}`);
+            }
+        }
+
         return stale.length;
     }
 
