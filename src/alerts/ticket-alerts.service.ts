@@ -70,10 +70,14 @@ function isNovaStatus(status?: string): boolean {
 function isClosedStatus(status?: string): boolean {
     const s = normalizeToken(status);
     return (
+        s.includes('ATENDID') ||
+        s.includes('FINALIZ') ||
         s.includes('RESOLV') ||
         s.includes('FECHA') ||
         s.includes('CONCLU') ||
-        s.includes('CANCEL')
+        s.includes('CANCEL') ||
+        s.includes('IMPOSSIBILIDADE') ||
+        s.includes('SEM RESPOSTA')
     );
 }
 

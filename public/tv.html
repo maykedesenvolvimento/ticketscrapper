@@ -1390,8 +1390,8 @@
             if (s.includes('NOVA')) return 's-nova';
             if (s.includes('ANDAMENTO') || s.includes('ATENDIMENTO')) return 's-andamento';
             if (s.includes('AGUARDANDO')) return 's-aguardando';
-            if (s.includes('RESOLV') || s.includes('FECHA') || s.includes('CONCLU')) return 's-resolvida';
-            if (s.includes('CANCEL')) return 's-cancelada';
+            if (s.includes('CANCEL') || s.includes('IMPOSSIBILIDADE') || s.includes('SEM RESPOSTA')) return 's-cancelada';
+            if (s.includes('ATENDID') || s.includes('FINALIZ') || s.includes('RESOLV') || s.includes('FECHA') || s.includes('CONCLU')) return 's-resolvida';
             return 's-other';
         }
 
