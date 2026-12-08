@@ -2,6 +2,14 @@ import { Injectable, Logger } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { chromium, Browser, Page } from 'playwright';
 
+export interface TicketComment {
+    id: string;
+    author: string;
+    text: string;
+    createdAt: string;
+    isTeamOnly: boolean;
+}
+
 export interface RawTicket {
     id: string;
     openedAt: string;
@@ -17,6 +25,7 @@ export interface RawTicket {
     priority: string;
     waitTime: string;
     closingNotes?: string;
+    comments?: TicketComment[];
 }
 
 export interface ScrapeOptions {
@@ -32,6 +41,8 @@ export interface ScrapeOptions {
     maxPages?: number;
     /** Include "Pareceres vinculados" option when supported by VirtualIF */
     includePareceres?: boolean;
+    /** Fetch comments from consultarSolicitacaoComentario.php for each scraped ticket */
+    includeComments?: boolean;
 }
 
 export interface ScrapeResult {
@@ -53,6 +64,87 @@ export interface DiscoveredStatusOption {
 
 const TICKETS_API_ENDPOINT =
     '/GSS/controlador/gssSolicitacaoGerenciamento/consultarGssSolicitacaoGerenciamento2.php';
+const COMMENTS_API_ENDPOINT =
+    '/GSS/controlador/gssSolicitacaoGerenciamento/consultarSolicitacaoComentario.php';
+
+const HTML_ENTITY_MAP: Record<string, string> = {
+    '&nbsp;': ' ',
+    '&amp;': '&',
+    '&lt;': '<',
+    '&gt;': '>',
+    '&quot;': '"',
+    '&#39;': "'",
+    '&apos;': "'",
+    '&aacute;': 'á', '&Aacute;': 'Á',
+    '&agrave;': 'à', '&Agrave;': 'À',
+    '&acirc;': 'â', '&Acirc;': 'Â',
+    '&atilde;': 'ã', '&Atilde;': 'Ã',
+    '&eacute;': 'é', '&Eacute;': 'É',
+    '&ecirc;': 'ê', '&Ecirc;': 'Ê',
+    '&iacute;': 'í', '&Iacute;': 'Í',
+    '&oacute;': 'ó', '&Oacute;': 'Ó',
+    '&ocirc;': 'ô', '&Ocirc;': 'Ô',
+    '&otilde;': 'õ', '&Otilde;': 'Õ',
+    '&uacute;': 'ú', '&Uacute;': 'Ú',
+    '&ccedil;': 'ç', '&Ccedil;': 'Ç',
+    '&ordm;': 'º', '&ordf;': 'ª',
+    '&ndash;': '–', '&mdash;': '—',
+    '&ldquo;': '“', '&rdquo;': '”',
+};
+
+export function htmlToPlainText(rawHtml?: string): string {
+    if (!rawHtml) return '';
+    let text = rawHtml
+        .replace(/<br\s*\/?>/gi, '\n')
+        .replace(/<\/(?:p|div|li|tr|h[1-6])>/gi, '\n')
+        .replace(/<li[^>]*>/gi, '• ')
+        .replace(/<[^>]+>/g, '');
+
+    text = text.replace(/&[a-zA-Z]+;|&#\d+;|&#x[0-9a-fA-F]+;/g, (entity) => {
+        if (HTML_ENTITY_MAP[entity]) return HTML_ENTITY_MAP[entity];
+        if (entity.startsWith('&#x') || entity.startsWith('&#X')) {
+            const code = parseInt(entity.slice(3, -1), 16);
+            return Number.isFinite(code) ? String.fromCodePoint(code) : entity;
+        }
+        if (entity.startsWith('&#')) {
+            const code = parseInt(entity.slice(2, -1), 10);
+            return Number.isFinite(code) ? String.fromCodePoint(code) : entity;
+        }
+        return entity;
+    });
+
+    return text
+        .replace(/\r/g, '')
+        .replace(/[ \t]+\n/g, '\n')
+        .replace(/\n{3,}/g, '\n\n')
+        .replace(/[ \t]{2,}/g, ' ')
+        .trim();
+}
+
+export function extractClosingNotesFromComments(
+    comments: TicketComment[],
+    requester?: string,
+): string | undefined {
+    const publicComments = comments.filter(
+        (c) => !c.isTeamOnly && c.text.trim().length > 0,
+    );
+    if (publicComments.length === 0) return undefined;
+
+    const reqNorm = (requester ?? '').trim().toUpperCase();
+    const staffComments = reqNorm
+        ? publicComments.filter((c) => c.author.trim().toUpperCase() !== reqNorm)
+        : publicComments;
+
+    const chosen = staffComments.length > 0 ? staffComments : publicComments;
+    // Combine up to the last 2 staff responses (chronological) so the full resolution context is preserved
+    const selected = chosen.slice(-2);
+    const combined = selected
+        .map((c) => (selected.length > 1 && c.createdAt ? `[${c.createdAt}] ${c.text}` : c.text))
+        .join('\n\n')
+        .trim();
+
+    return combined ? combined.slice(0, 2500) : undefined;
+}
 export const DEFAULT_OPEN_STATUS_IDS = ['1', '3']; // 1 = NOVA, 3 = EM ATENDIMENTO
 export const FALLBACK_ALL_STATUS_IDS = [
     '1',
@@ -426,12 +518,111 @@ export class ScraperService {
             }
         }
 
+        if (options.includeComments && tickets.length > 0) {
+            await this.enrichTicketsWithComments(page, ticketsUrl, tickets);
+        }
+
         return {
             tickets,
             pagesFetched,
             totalReported: qtdRegistrosTotal,
             statusIdsUsed,
         };
+    }
+
+    /**
+     * Fetches comments for each ticket in controlled parallel batches reusing the
+     * authenticated browser session cookies.
+     */
+    private async enrichTicketsWithComments(
+        page: Page,
+        ticketsUrl: string,
+        tickets: RawTicket[],
+    ): Promise<void> {
+        const endpointBase = new URL(COMMENTS_API_ENDPOINT, ticketsUrl).toString();
+        const batchSize = 8;
+        let withComments = 0;
+
+        this.logger.log(
+            `Fetching VirtualIF comments for ${tickets.length} ticket(s) (batch=${batchSize})...`,
+        );
+
+        for (let i = 0; i < tickets.length; i += batchSize) {
+            const batch = tickets.slice(i, i + batchSize);
+            const batchIds = batch.map((t) => t.id);
+
+            const rawBatchResults = await page.evaluate(
+                async ({
+                    base,
+                    ids,
+                }: {
+                    base: string;
+                    ids: string[];
+                }): Promise<
+                    Array<{
+                        id: string;
+                        items: Array<{
+                            solicitacao_comentario_id?: number | string;
+                            ds_comentario?: string;
+                            ds_nome?: string;
+                            dt_comentario?: string;
+                            bl_equipe?: number | boolean | string;
+                        }>;
+                    }>
+                > => {
+                    return Promise.all(
+                        ids.map(async (id) => {
+                            try {
+                                const url = `${base}?gssSolicitacaoId=${encodeURIComponent(id)}&retorno=json`;
+                                const res = await fetch(url, { credentials: 'include' });
+                                const json = (await res.json()) as {
+                                    status?: string;
+                                    obj?: unknown;
+                                };
+                                const items =
+                                    json.status === 'ok' && Array.isArray(json.obj)
+                                        ? json.obj
+                                        : [];
+                                return { id, items };
+                            } catch {
+                                return { id, items: [] };
+                            }
+                        }),
+                    );
+                },
+                { base: endpointBase, ids: batchIds },
+            );
+
+            for (let j = 0; j < batch.length; j++) {
+                const ticket = batch[j];
+                const rawItems = rawBatchResults[j]?.items ?? [];
+                const parsedComments: TicketComment[] = rawItems
+                    .map((c, idx) => ({
+                        id: String(c.solicitacao_comentario_id ?? `${ticket.id}-${idx}`),
+                        author: String(c.ds_nome ?? '').trim(),
+                        text: htmlToPlainText(c.ds_comentario),
+                        createdAt: String(c.dt_comentario ?? '').trim(),
+                        isTeamOnly:
+                            c.bl_equipe === 1 ||
+                            c.bl_equipe === '1' ||
+                            c.bl_equipe === true,
+                    }))
+                    .filter((c) => Boolean(c.text));
+
+                if (parsedComments.length > 0) {
+                    ticket.comments = parsedComments;
+                    ticket.closingNotes = extractClosingNotesFromComments(
+                        parsedComments,
+                        ticket.requester,
+                    );
+                    withComments += 1;
+                }
+            }
+        }
+
+        this.logger.log(
+            `Comment enrichment completed — ${withComments}/${tickets.length} ticket(s) had comments`,
+        );
     }
 
     /**

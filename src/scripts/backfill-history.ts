@@ -29,6 +29,8 @@ async function main() {
         ? statusIdsRaw.split(',').map((s) => s.trim()).filter(Boolean)
         : undefined;
     const includePareceres = args.includes('--pareceres');
+    const skipComments = args.includes('--no-comments');
+    const includeComments = !skipComments;
 
     process.env.DYNAMODB_ENABLED = process.env.DYNAMODB_ENABLED ?? 'true';
     const configService = new ConfigService(configuration());
@@ -37,13 +39,22 @@ async function main() {
 
     console.log(
         `[backfill-history] Starting historical VirtualIF scrape -> DynamoDB (${dynamoRepo.getTableName()})`,
-        { includeClosed: true, maxPages, dateFrom, dateTo, statusIds, includePareceres },
+        {
+            includeClosed: true,
+            includeComments,
+            maxPages,
+            dateFrom,
+            dateTo,
+            statusIds,
+            includePareceres,
+        },
     );
 
     const output = await runScraperSync(
         { scraperService, dynamoRepo },
         {
             includeClosed: true,
+            includeComments,
             statusIds,
             dateFrom,
             dateTo,

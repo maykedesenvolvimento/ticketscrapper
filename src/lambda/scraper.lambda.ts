@@ -15,6 +15,7 @@ import { TicketAlertsService } from '../alerts/ticket-alerts.service';
 
 export interface ScraperLambdaEvent extends Partial<ScheduledEvent> {
     includeClosed?: boolean;
+    includeComments?: boolean;
     statusIds?: string[];
     dateFrom?: string;
     dateTo?: string;
@@ -56,6 +57,7 @@ export async function runScraperSync(
     const isHistorical = Boolean(options.includeClosed);
     const hasCustomOptions =
         isHistorical ||
+        Boolean(options.includeComments) ||
         Boolean(options.statusIds?.length) ||
         Boolean(options.dateFrom) ||
         Boolean(options.dateTo) ||
@@ -192,6 +194,7 @@ export const handler: Handler<ScraperLambdaEvent, ScraperLambdaOutput> = async (
         event && typeof event === 'object'
             ? {
                   includeClosed: Boolean(event.includeClosed),
+                  includeComments: Boolean(event.includeComments),
                   statusIds: Array.isArray(event.statusIds)
                       ? event.statusIds
                       : undefined,

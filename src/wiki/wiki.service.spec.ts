@@ -7,6 +7,8 @@ import {
 } from './wiki.service';
 import {
     buildVirtualIfQueryUrl,
+    extractClosingNotesFromComments,
+    htmlToPlainText,
     selectStatusIdsForMode,
 } from '../scraper/scraper.service';
 import {
@@ -224,5 +226,59 @@ describe('Historical scraper filters & statusHistory persistence', () => {
             toStatus: 'EM ATENDIMENTO',
             assignee: 'Mayke',
         });
+    });
+
+    it('converts VirtualIF HTML comments to plain text, excludes internal team notes, and anonymizes them in Wiki', () => {
+        const plain = htmlToPlainText(
+            '<p>Ol&aacute; Josimar,</p>\r\n<p>Configuramos o firewall na rede eduroam.</p>',
+        );
+        expect(plain).toBe('Olá Josimar,\n\nConfiguramos o firewall na rede eduroam.');
+
+        const comments = [
+            {
+                id: '1',
+                author: 'JOSIMAR VIANA SILVA',
+                text: 'Continua sem acesso.',
+                createdAt: '07/12/2026 10:00',
+                isTeamOnly: false,
+            },
+            {
+                id: '2',
+                author: 'DIEGO DE MELO SILVA',
+                text: 'Nota interna: senha root do switch XYZ.',
+                createdAt: '07/12/2026 11:00',
+                isTeamOnly: true,
+            },
+            {
+                id: '3',
+                author: 'DIEGO DE MELO SILVA',
+                text: 'Olá Josimar, liberamos a porta no firewall e testamos a rede eduroam.',
+                createdAt: '07/12/2026 12:42',
+                isTeamOnly: false,
+            },
+        ];
+
+        const closingNotes = extractClosingNotesFromComments(
+            comments,
+            'JOSIMAR VIANA SILVA',
+        );
+        expect(closingNotes).toContain('liberamos a porta no firewall');
+        expect(closingNotes).not.toContain('Nota interna');
+
+        const catalog = buildWikiCatalog([
+            makeTicket({
+                id: '159870',
+                requester: 'JOSIMAR VIANA SILVA',
+                comments,
+                closingNotes,
+            }),
+        ]);
+
+        expect(catalog.totalDocumented).toBe(1);
+        expect(catalog.articles[0].solutionSource).toBe('COMMENTS');
+        expect(catalog.articles[0].hasCommentsSolution).toBe(true);
+        expect(catalog.articles[0].solutionSummary).toContain('liberamos a porta no firewall');
+        expect(catalog.articles[0].solutionSummary).not.toContain('Josimar');
+        expect(catalog.articles[0].solutionSummary).not.toContain('Nota interna');
     });
 });

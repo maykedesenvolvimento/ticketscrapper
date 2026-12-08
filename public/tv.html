@@ -1807,6 +1807,27 @@
                         : ''
                 }
 
+                ${
+                    Array.isArray(ticket.comments) && ticket.comments.length > 0
+                        ? `<div class="notes-box">
+                            <label><span>💬 Comentários registrados no VirtualIF</span></label>
+                            <div style="display:flex;flex-direction:column;gap:.45rem;">
+                                ${ticket.comments
+                                    .filter((c) => !c.isTeamOnly || Boolean(localStorage.getItem('cticptu_token')))
+                                    .slice(-4)
+                                    .map((c) => `<div style="background:var(--bg);border:1px solid var(--border);border-radius:.45rem;padding:.55rem .7rem;font-size:.82rem;">
+                                        <div style="display:flex;justify-content:space-between;color:var(--muted);font-size:.72rem;margin-bottom:.2rem;">
+                                            <strong>${esc(c.author || 'Atendimento')}${c.isTeamOnly ? ' 🔒' : ''}</strong>
+                                            <span>${esc(c.createdAt || '')}</span>
+                                        </div>
+                                        <div style="white-space:pre-wrap;color:var(--text);">${esc(c.text)}</div>
+                                    </div>`)
+                                    .join('')}
+                            </div>
+                        </div>`
+                        : ''
+                }
+
                 <div class="solution-form">
                     <div style="display:flex;justify-content:space-between;align-items:center;gap:.5rem;">
                         <strong style="font-size:.82rem;color:#c7d2fe;">📚 Registrar Solução na Wiki da TI</strong>

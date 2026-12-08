@@ -346,6 +346,12 @@
             border-color: rgba(34, 197, 94, .45);
         }
 
+        .badge.comments {
+            color: #93c5fd;
+            background: rgba(59, 130, 246, .16);
+            border-color: rgba(59, 130, 246, .45);
+        }
+
         .badge.internal {
             color: #fde68a;
             background: rgba(245, 158, 11, .18);
@@ -972,12 +978,19 @@
 
         function renderArticleCard(art) {
             const trail = (art.statusHistory || []).map((h) => h.toStatus).join(' → ');
+            const hasSolution = art.hasManualSolution || art.hasCommentsSolution;
+            const badgeCls = art.hasManualSolution ? 'doc' : art.hasCommentsSolution ? 'comments' : '';
+            const badgeText = art.hasManualSolution
+                ? '✓ Documentado'
+                : art.hasCommentsSolution
+                    ? '💬 Via Comentários'
+                    : esc(art.status);
             return `
-            <article class="article-card ${art.hasManualSolution ? 'documented' : ''}">
+            <article class="article-card ${hasSolution ? 'documented' : ''}">
                 <div class="art-top">
                     <span class="art-id">#${esc(art.id)}</span>
-                    <span class="badge ${art.hasManualSolution ? 'doc' : ''}">
-                        ${art.hasManualSolution ? '✓ Documentado' : esc(art.status)}
+                    <span class="badge ${badgeCls}">
+                        ${badgeText}
                     </span>
                 </div>
                 <div>
@@ -985,8 +998,8 @@
                     <div class="art-problem">${esc(art.problemSummary)}</div>
                 </div>
                 <div>
-                    <div class="art-block-lbl">Solução aplicada</div>
-                    <div class="art-solution ${art.hasManualSolution ? '' : 'pending'}">
+                    <div class="art-block-lbl">${art.hasCommentsSolution ? 'Solução extraída dos comentários (VirtualIF)' : 'Solução aplicada'}</div>
+                    <div class="art-solution ${hasSolution ? '' : 'pending'}">
                         ${esc(art.solutionSummary)}
                         ${art.solutionSteps ? `<div class="art-steps">${esc(art.solutionSteps)}</div>` : ''}
                     </div>
@@ -997,7 +1010,7 @@
                 <div class="art-footer">
                     <span>${trail ? esc(trail) : esc(art.openedAt || art.unit)}</span>
                     <button type="button" class="btn" style="padding:.28rem .6rem;font-size:.74rem;" onclick="openEditModal('${esc(art.id)}')">
-                        ✏️ ${art.hasManualSolution ? 'Editar' : 'Documentar'}
+                        ✏️ ${hasSolution ? 'Editar' : 'Documentar'}
                     </button>
                 </div>
             </article>`;
@@ -1018,7 +1031,8 @@
             editingArticleId = art.id;
             const user = getCurrentUser();
             document.getElementById('edit-modal-title').textContent = `Documentar Solução — Chamado #${art.id}`;
-            document.getElementById('edit-summary').value = art.hasManualSolution ? art.solutionSummary : '';
+            document.getElementById('edit-summary').value =
+                art.hasManualSolution || art.hasCommentsSolution ? art.solutionSummary : '';
             document.getElementById('edit-steps').value = art.solutionSteps || '';
             document.getElementById('edit-category').value = art.category || '';
             document.getElementById('edit-tags').value = (art.tags || []).join(', ');

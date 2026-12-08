@@ -243,6 +243,11 @@ export class TicketsDynamoDbRepository {
                     ticket.closingNotes.trim();
             }
 
+            if (Array.isArray(ticket.comments) && ticket.comments.length > 0) {
+                updateExpression += ', comments = :comments';
+                expressionAttributeValues[':comments'] = ticket.comments.slice(-20);
+            }
+
             if (nextHistory && options.previousTickets) {
                 updateExpression += ', statusHistory = :statusHistory';
                 expressionAttributeValues[':statusHistory'] = nextHistory;

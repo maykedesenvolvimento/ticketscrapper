@@ -17,8 +17,10 @@ export interface WikiArticle {
     problemSummary: string;
     solutionSummary: string;
     solutionSteps?: string;
+    solutionSource: 'MANUAL' | 'COMMENTS' | 'NONE';
     tags: string[];
     hasManualSolution: boolean;
+    hasCommentsSolution: boolean;
     updatedBy?: string;
     statusHistory: StatusHistoryEntry[];
 }
@@ -244,9 +246,37 @@ export function buildWikiCatalog(
             ticket.description || 'Solicitação sem descrição registrada.',
             ticket.requester,
         );
+
+        let extractedCommentSolution = ticket.closingNotes?.trim() || '';
+        if (!extractedCommentSolution && Array.isArray(ticket.comments)) {
+            const reqNorm = (ticket.requester ?? '').trim().toUpperCase();
+            const publicComments = ticket.comments.filter(
+                (c) => !c.isTeamOnly && c.text?.trim(),
+            );
+            const staffComments = reqNorm
+                ? publicComments.filter(
+                      (c) => (c.author ?? '').trim().toUpperCase() !== reqNorm,
+                  )
+                : publicComments;
+            const chosen = staffComments.length > 0 ? staffComments : publicComments;
+            if (chosen.length > 0) {
+                extractedCommentSolution = chosen
+                    .slice(-2)
+                    .map((c) => c.text.trim())
+                    .join('\n\n');
+            }
+        }
+
+        const hasCommentsSolution = !hasManual && Boolean(extractedCommentSolution);
+        const solutionSource: WikiArticle['solutionSource'] = hasManual
+            ? 'MANUAL'
+            : hasCommentsSolution
+              ? 'COMMENTS'
+              : 'NONE';
+
         const solutionSummary = anonymizeWikiText(
             ticket.solution?.summary ||
-                ticket.closingNotes ||
+                extractedCommentSolution ||
                 'Chamado encerrado no VirtualIF (solução ainda não documentada manualmente).',
             ticket.requester,
         );
@@ -271,8 +301,10 @@ export function buildWikiCatalog(
             problemSummary,
             solutionSummary,
             ...(solutionSteps ? { solutionSteps } : {}),
+            solutionSource,
             tags,
             hasManualSolution: hasManual,
+            hasCommentsSolution,
             updatedBy: ticket.solution?.updatedBy,
             statusHistory: Array.isArray(ticket.statusHistory)
                 ? ticket.statusHistory
@@ -280,11 +312,12 @@ export function buildWikiCatalog(
         });
     }
 
-    // Sort: manually documented first, then newest resolvedAt
+    // Sort: manually documented first, then comment-extracted solutions, then newest resolvedAt
+    const sourceRank = (s: WikiArticle['solutionSource']) =>
+        s === 'MANUAL' ? 0 : s === 'COMMENTS' ? 1 : 2;
     allEligible.sort((a, b) => {
-        if (a.hasManualSolution !== b.hasManualSolution) {
-            return a.hasManualSolution ? -1 : 1;
-        }
+        const rankDiff = sourceRank(a.solutionSource) - sourceRank(b.solutionSource);
+        if (rankDiff !== 0) return rankDiff;
         return (b.resolvedAt || '').localeCompare(a.resolvedAt || '');
     });
 
@@ -294,7 +327,7 @@ export function buildWikiCatalog(
     const tagFilter = normalizeTag(filter.tag ?? '');
 
     const filtered = allEligible.filter((article) => {
-        if (filter.onlyDocumented && !article.hasManualSolution) return false;
+        if (filter.onlyDocumented && article.solutionSource === 'NONE') return false;
         if (catFilter && article.category.toLowerCase() !== catFilter) return false;
         if (tagFilter && !article.tags.includes(tagFilter)) return false;
         if (q) {
@@ -329,7 +362,7 @@ export function buildWikiCatalog(
             tagCounts: new Map<string, number>(),
         };
         entry.total += 1;
-        if (art.hasManualSolution) entry.documented += 1;
+        if (art.solutionSource !== 'NONE') entry.documented += 1;
         for (const tag of art.tags) {
             entry.tagCounts.set(tag, (entry.tagCounts.get(tag) ?? 0) + 1);
             globalTags.set(tag, (globalTags.get(tag) ?? 0) + 1);
@@ -358,7 +391,7 @@ export function buildWikiCatalog(
         generatedAt: new Date().toISOString(),
         totalTicketsAnalyzed: tickets.length,
         totalArticles: filtered.length,
-        totalDocumented: filtered.filter((a) => a.hasManualSolution).length,
+        totalDocumented: filtered.filter((a) => a.solutionSource !== 'NONE').length,
         categories,
         tags,
         articles: filtered,
