@@ -31,11 +31,20 @@ async function main() {
     const includePareceres = args.includes('--pareceres');
     const skipComments = args.includes('--no-comments');
     const includeComments = !skipComments;
+    const purgeFirst = args.includes('--purge');
 
     process.env.DYNAMODB_ENABLED = process.env.DYNAMODB_ENABLED ?? 'true';
     const configService = new ConfigService(configuration());
     const scraperService = new ScraperService(configService);
     const dynamoRepo = new TicketsDynamoDbRepository(configService);
+
+    if (purgeFirst) {
+        const existing = await dynamoRepo.findAll();
+        const removed = await dynamoRepo.deleteTicketIds(existing.map((t) => t.id));
+        console.log(
+            `[backfill-history] Purged ${removed} existing ticket record(s) from ${dynamoRepo.getTableName()} (portal users/links/docs preserved).`,
+        );
+    }
 
     console.log(
         `[backfill-history] Starting historical VirtualIF scrape -> DynamoDB (${dynamoRepo.getTableName()})`,

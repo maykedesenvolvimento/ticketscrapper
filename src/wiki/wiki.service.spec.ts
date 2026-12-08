@@ -9,7 +9,9 @@ import {
     buildVirtualIfQueryUrl,
     extractClosingNotesFromComments,
     htmlToPlainText,
+    matchesCampusTicket,
     selectStatusIdsForMode,
+    selectTeamIdsForCampus,
 } from '../scraper/scraper.service';
 import {
     appendStatusHistory,
@@ -280,5 +282,34 @@ describe('Historical scraper filters & statusHistory persistence', () => {
         expect(catalog.articles[0].solutionSummary).toContain('liberamos a porta no firewall');
         expect(catalog.articles[0].solutionSummary).not.toContain('Josimar');
         expect(catalog.articles[0].solutionSummary).not.toContain('Nota interna');
+    });
+
+    it('filters strictly to Campus Paracatu teams and rejects Reitoria tickets', () => {
+        const teams = [
+            { value: '-1', label: 'Todas as equipes', selected: true },
+            { value: '7', label: 'CTIC - CAMPUS PARACATU', selected: false },
+            { value: '323', label: 'SUPORTE ESTUDANTES - CAMPUS PARACATU', selected: false },
+            { value: '99', label: 'DTIC - REITORIA', selected: false },
+        ];
+        expect(selectTeamIdsForCampus(teams)).toEqual(['7', '323']);
+
+        expect(
+            matchesCampusTicket({
+                unit: 'CAMPUS PARACATU',
+                team: 'CTIC - CAMPUS PARACATU',
+            }),
+        ).toBe(true);
+        expect(
+            matchesCampusTicket({
+                unit: 'REITORIA',
+                team: 'CTIC - CAMPUS PARACATU',
+            }),
+        ).toBe(false);
+        expect(
+            matchesCampusTicket({
+                unit: 'REITORIA',
+                team: 'DTIC - REITORIA',
+            }),
+        ).toBe(false);
     });
 });

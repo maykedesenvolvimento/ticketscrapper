@@ -364,6 +364,25 @@ export class TicketsDynamoDbRepository {
         };
     }
 
+    /**
+     * Deletes ticket items (never touches __USER__, __PORTAL_LINKS__, __WIKI_DOC__, or __SYNC_META__).
+     */
+    async deleteTicketIds(ids: string[]): Promise<number> {
+        if (!this.isEnabled() || !this.docClient || ids.length === 0) return 0;
+        let deleted = 0;
+        for (const id of ids) {
+            if (!id || id.startsWith('__')) continue;
+            await this.docClient.send(
+                new DeleteCommand({
+                    TableName: this.tableName,
+                    Key: { id },
+                }),
+            );
+            deleted += 1;
+        }
+        return deleted;
+    }
+
     async findAll(): Promise<DynamoTicketItem[]> {
         if (!this.isEnabled() || !this.docClient) return [];
 

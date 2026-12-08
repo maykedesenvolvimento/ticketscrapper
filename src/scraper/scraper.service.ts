@@ -33,6 +33,8 @@ export interface ScrapeOptions {
     includeClosed?: boolean;
     /** Explicit VirtualIF status checkbox IDs (overrides automatic discovery) */
     statusIds?: string[];
+    /** Explicit VirtualIF team IDs (defaults to Campus Paracatu teams: 7, 323) */
+    teamIds?: string[];
     /** Optional start date filter (DD/MM/YYYY) for historical backfill */
     dateFrom?: string;
     /** Optional end date filter (DD/MM/YYYY) for historical backfill */
@@ -43,6 +45,12 @@ export interface ScrapeOptions {
     includePareceres?: boolean;
     /** Fetch comments from consultarSolicitacaoComentario.php for each scraped ticket */
     includeComments?: boolean;
+}
+
+export interface DiscoveredSelectOption {
+    value: string;
+    label: string;
+    selected: boolean;
 }
 
 export interface ScrapeResult {
@@ -145,20 +153,63 @@ export function extractClosingNotesFromComments(
 
     return combined ? combined.slice(0, 2500) : undefined;
 }
-export const DEFAULT_OPEN_STATUS_IDS = ['1', '3']; // 1 = NOVA, 3 = EM ATENDIMENTO
+export const DEFAULT_OPEN_STATUS_IDS = ['1', '2', '9', '3', '17']; // NOVA, PENDENTE, AGUARDANDO RESPOSTA, EM ATENDIMENTO, PAUSADO
+export const DEFAULT_CAMPUS_TEAM_IDS = ['7', '323']; // 7 = CTIC - CAMPUS PARACATU, 323 = SUPORTE ESTUDANTES - CAMPUS PARACATU
+export const DEFAULT_CAMPUS_FILTER = 'PARACATU';
 export const FALLBACK_ALL_STATUS_IDS = [
     '1',
     '2',
+    '9',
     '3',
+    '17',
     '4',
     '5',
     '6',
     '7',
     '8',
-    '9',
-    '10',
-    '11',
+    '18',
 ];
+
+export function selectTeamIdsForCampus(
+    discoveredTeams: DiscoveredSelectOption[],
+    explicitTeamIds?: string[],
+    campusKeyword = DEFAULT_CAMPUS_FILTER,
+): string[] {
+    if (explicitTeamIds && explicitTeamIds.length > 0) {
+        return Array.from(new Set(explicitTeamIds.map((t) => t.trim()).filter(Boolean)));
+    }
+
+    const keyword = campusKeyword.trim().toUpperCase();
+    if (discoveredTeams.length > 0) {
+        const matched = discoveredTeams
+            .filter(
+                (t) =>
+                    t.value &&
+                    t.value !== '-1' &&
+                    (!keyword || t.label.toUpperCase().includes(keyword)),
+            )
+            .map((t) => t.value);
+        if (matched.length > 0) {
+            return Array.from(new Set(matched));
+        }
+    }
+
+    return [...DEFAULT_CAMPUS_TEAM_IDS];
+}
+
+export function matchesCampusTicket(
+    ticket: Pick<RawTicket, 'unit' | 'team'>,
+    campusKeyword = DEFAULT_CAMPUS_FILTER,
+): boolean {
+    const keyword = campusKeyword.trim().toUpperCase();
+    if (!keyword) return true;
+    const unitNorm = (ticket.unit ?? '').trim().toUpperCase();
+    const teamNorm = (ticket.team ?? '').trim().toUpperCase();
+    if (unitNorm) {
+        return unitNorm.includes(keyword);
+    }
+    return teamNorm.includes(keyword);
+}
 
 const CLOSED_STATUS_KEYWORDS = [
     'ATENDID',
@@ -206,12 +257,15 @@ export function selectStatusIdsForMode(
 export function buildVirtualIfQueryUrl(
     ticketsUrl: string,
     statusIds: string[],
-    options: Pick<ScrapeOptions, 'dateFrom' | 'dateTo' | 'includePareceres'> = {},
+    options: Pick<
+        ScrapeOptions,
+        'dateFrom' | 'dateTo' | 'includePareceres'
+    > & { teamId?: string } = {},
 ): string {
     const baseUrl = new URL(TICKETS_API_ENDPOINT, ticketsUrl);
     baseUrl.searchParams.set('gssSolicitacaoId', '');
     baseUrl.searchParams.set('gssSolicitacaoAreaFkId', '-999');
-    baseUrl.searchParams.set('gssSolicitacaoEquipeFkId', '-1');
+    baseUrl.searchParams.set('gssSolicitacaoEquipeFkId', options.teamId || '-1');
     baseUrl.searchParams.set('gssSolicitacaoCmUnidadeGerenciamentoFkId', '-1');
     for (const statusId of statusIds) {
         baseUrl.searchParams.append(
@@ -378,14 +432,17 @@ export class ScraperService {
     }
 
     /**
-     * Reads all status checkboxes from VirtualIF's Gerenciamento form (?menu=2278)
-     * so historical scrapes include ATENDIDA, FINALIZADA, CANCELADA, etc., without
-     * relying on hardcoded internal IDs.
+     * Reads status checkboxes AND team options from VirtualIF's Gerenciamento form (?menu=2278)
+     * so we filter strictly to Campus Paracatu teams (e.g. CTIC - CAMPUS PARACATU,
+     * SUPORTE ESTUDANTES - CAMPUS PARACATU) and discover real status IDs dynamically.
      */
-    private async discoverStatusOptions(
+    private async discoverFormOptions(
         page: Page,
         ticketsUrl: string,
-    ): Promise<DiscoveredStatusOption[]> {
+    ): Promise<{
+        statuses: DiscoveredStatusOption[];
+        teams: DiscoveredSelectOption[];
+    }> {
         try {
             await page.goto(ticketsUrl, {
                 waitUntil: 'domcontentloaded',
@@ -397,13 +454,16 @@ export class ScraperService {
                 })
                 .catch(() => undefined);
 
-            const discovered = await page.evaluate((): DiscoveredStatusOption[] => {
+            const discovered = await page.evaluate((): {
+                statuses: DiscoveredStatusOption[];
+                teams: DiscoveredSelectOption[];
+            } => {
                 const inputs = Array.from(
                     document.querySelectorAll<HTMLInputElement>(
                         'input[name="formGssSolicitacaoGerenciamentoStatus[]"]',
                     ),
                 );
-                return inputs
+                const statuses = inputs
                     .map((input) => {
                         const labelEl =
                             input.closest('label') ||
@@ -425,31 +485,44 @@ export class ScraperService {
                         };
                     })
                     .filter((item) => Boolean(item.value));
+
+                const teamSelect = document.querySelector<HTMLSelectElement>(
+                    'select[name="gssSolicitacaoEquipeFkId"]',
+                );
+                const teams = teamSelect
+                    ? Array.from(teamSelect.options)
+                          .map((opt) => ({
+                              value: opt.value.trim(),
+                              label: (opt.textContent || '').replace(/\s+/g, ' ').trim(),
+                              selected: Boolean(opt.selected),
+                          }))
+                          .filter((opt) => Boolean(opt.value))
+                    : [];
+
+                return { statuses, teams };
             });
 
-            if (discovered.length > 0) {
+            if (discovered.statuses.length > 0) {
                 this.logger.debug(
-                    `Discovered ${discovered.length} VirtualIF status checkbox(es): ${discovered
-                        .map((d) => `${d.value}=${d.label}`)
-                        .join(', ')}`,
+                    `Discovered ${discovered.statuses.length} VirtualIF status checkbox(es) and ${discovered.teams.length} team(s)`,
                 );
             }
             return discovered;
         } catch (err) {
             const msg = err instanceof Error ? err.message : String(err);
             this.logger.warn(
-                `Could not dynamically inspect Gerenciamento status checkboxes (${msg}); falling back to default status IDs.`,
+                `Could not dynamically inspect Gerenciamento form (${msg}); falling back to default IDs.`,
             );
-            return [];
+            return { statuses: [], teams: [] };
         }
     }
 
     /**
      * In the GSS module:
      *  1. Visit /VRTL/?modulo=GSS to establish the legacy PHP session via Keycloak SSO
-     *  2. Discover status IDs from Gerenciamento (?menu=2278) when needed
-     *  3. Query consultarGssSolicitacaoGerenciamento2.php directly with session cookies
-     *  4. Parse all pages (up to options.maxPages) with 100 records per page
+     *  2. Discover status & team IDs from Gerenciamento (?menu=2278)
+     *  3. Query consultarGssSolicitacaoGerenciamento2.php per Campus Paracatu team (e.g. 7, 323)
+     *  4. Filter strictly to Campus Paracatu and optionally enrich with VirtualIF comments
      */
     private async fetchTickets(
         page: Page,
@@ -472,17 +545,17 @@ export class ScraperService {
             .split(',')
             .map((s) => s.trim())
             .filter(Boolean);
+        const configuredTeamIds = (process.env.SCRAPER_TEAM_IDS ?? '')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+        const campusKeyword = (
+            process.env.SCRAPER_CAMPUS_FILTER ?? DEFAULT_CAMPUS_FILTER
+        ).trim();
 
-        let discovered: DiscoveredStatusOption[] = [];
-        const shouldDiscoverFromForm =
-            !options.statusIds?.length &&
-            (Boolean(options.includeClosed) || configuredOpenIds.length === 0);
+        const discovered = await this.discoverFormOptions(page, ticketsUrl);
 
-        if (shouldDiscoverFromForm) {
-            discovered = await this.discoverStatusOptions(page, ticketsUrl);
-        }
-
-        const statusIdsUsed = selectStatusIdsForMode(discovered, {
+        const statusIdsUsed = selectStatusIdsForMode(discovered.statuses, {
             includeClosed: options.includeClosed,
             statusIds:
                 options.statusIds && options.statusIds.length > 0
@@ -492,31 +565,73 @@ export class ScraperService {
                       : undefined,
         });
 
-        const baseUrl = buildVirtualIfQueryUrl(ticketsUrl, statusIdsUsed, options);
-
-        const firstPageJson = await this.fetchPageDirect(page, baseUrl, 1);
-        const { qtdRegistrosTotal, qtdPaginasTotal } = firstPageJson.obj.propriedades;
-        const pageLimit =
-            options.maxPages && options.maxPages > 0
-                ? Math.min(qtdPaginasTotal, options.maxPages)
-                : qtdPaginasTotal;
-
-        this.logger.debug(
-            `API returned ${qtdRegistrosTotal} ticket(s) across ${qtdPaginasTotal} page(s) (fetching up to ${pageLimit})`,
+        const teamIdsUsed = selectTeamIdsForCampus(
+            discovered.teams,
+            options.teamIds && options.teamIds.length > 0
+                ? options.teamIds
+                : configuredTeamIds.length > 0
+                  ? configuredTeamIds
+                  : undefined,
+            campusKeyword,
         );
 
-        const tickets = await this.parseTicketsHtml(page, firstPageJson.obj.registros);
-        let pagesFetched = 1;
+        this.logger.debug(
+            `Querying VirtualIF for teams=[${teamIdsUsed.join(',')}] campusFilter="${campusKeyword}" statusIds=[${statusIdsUsed.join(',')}]`,
+        );
 
-        if (pageLimit > 1) {
-            for (let pagina = 2; pagina <= pageLimit; pagina++) {
-                this.logger.debug(`Fetching page ${pagina}/${pageLimit}`);
-                const pageJson = await this.fetchPageDirect(page, baseUrl, pagina);
-                const pageTickets = await this.parseTicketsHtml(page, pageJson.obj.registros);
-                tickets.push(...pageTickets);
-                pagesFetched += 1;
+        const ticketsById = new Map<string, RawTicket>();
+        let pagesFetched = 0;
+        let totalReported = 0;
+
+        for (const teamId of teamIdsUsed) {
+            const baseUrl = buildVirtualIfQueryUrl(ticketsUrl, statusIdsUsed, {
+                ...options,
+                teamId,
+            });
+
+            const firstPageJson = await this.fetchPageDirect(page, baseUrl, 1);
+            const { qtdRegistrosTotal, qtdPaginasTotal } =
+                firstPageJson.obj.propriedades;
+            totalReported += qtdRegistrosTotal;
+            const pageLimit =
+                options.maxPages && options.maxPages > 0
+                    ? Math.min(qtdPaginasTotal, options.maxPages)
+                    : qtdPaginasTotal;
+
+            this.logger.debug(
+                `Team ${teamId}: API returned ${qtdRegistrosTotal} ticket(s) across ${qtdPaginasTotal} page(s) (fetching up to ${pageLimit})`,
+            );
+
+            const firstBatch = await this.parseTicketsHtml(
+                page,
+                firstPageJson.obj.registros,
+            );
+            pagesFetched += 1;
+            for (const t of firstBatch) {
+                if (t.id && matchesCampusTicket(t, campusKeyword)) {
+                    ticketsById.set(t.id, t);
+                }
+            }
+
+            if (pageLimit > 1) {
+                for (let pagina = 2; pagina <= pageLimit; pagina++) {
+                    this.logger.debug(`Team ${teamId}: fetching page ${pagina}/${pageLimit}`);
+                    const pageJson = await this.fetchPageDirect(page, baseUrl, pagina);
+                    const pageTickets = await this.parseTicketsHtml(
+                        page,
+                        pageJson.obj.registros,
+                    );
+                    pagesFetched += 1;
+                    for (const t of pageTickets) {
+                        if (t.id && matchesCampusTicket(t, campusKeyword)) {
+                            ticketsById.set(t.id, t);
+                        }
+                    }
+                }
             }
         }
+
+        const tickets = Array.from(ticketsById.values());
 
         if (options.includeComments && tickets.length > 0) {
             await this.enrichTicketsWithComments(page, ticketsUrl, tickets);
@@ -525,7 +640,7 @@ export class ScraperService {
         return {
             tickets,
             pagesFetched,
-            totalReported: qtdRegistrosTotal,
+            totalReported,
             statusIdsUsed,
         };
     }
@@ -670,9 +785,47 @@ export class ScraperService {
                 const btn = row.querySelector('button[data-solicitacao_id]');
                 const id = btn?.getAttribute('data-solicitacao_id') ?? text(cells[0]);
 
-                // cell[2] has title attr = full description
+                // cell[2] has title attr = full description, and inner HTML:
+                // <strong>- Área</strong><br>Serviço<br><i>Equipe</i>
                 const description = cells[2]?.getAttribute('title') ?? '';
-                const areaLines = text(cells[2]).split(/\s{2,}/);
+                const areaStrong = text(cells[2]?.querySelector('strong') ?? null).replace(
+                    /^-\s*/,
+                    '',
+                );
+                const teamItalic = text(cells[2]?.querySelector('i') ?? null);
+                const cell2Lines = (cells[2]?.innerHTML ?? '')
+                    .split(/<br\s*\/?>/i)
+                    .map((chunk) =>
+                        chunk
+                            .replace(/<[^>]+>/g, '')
+                            .replace(/&nbsp;/g, ' ')
+                            .replace(/\s+/g, ' ')
+                            .trim(),
+                    )
+                    .filter(Boolean);
+                const area =
+                    areaStrong || (cell2Lines[0] ?? '').replace(/^-\s*/, '');
+                const service =
+                    cell2Lines.length >= 2
+                        ? cell2Lines[1]
+                        : '';
+                const team =
+                    teamItalic || (cell2Lines.length >= 3 ? cell2Lines[2] : '');
+
+                // cell[3] has wrapper <div> containing:
+                //   div[0] (font-weight: bolder) = Requester name
+                //   div[1] = Campus / Unit (e.g. CAMPUS PARACATU or REITORIA)
+                const requesterEl = cells[3]?.querySelector(
+                    '[style*="font-weight: bolder"]',
+                );
+                const requester = text(requesterEl ?? cells[3]);
+                const innerDivs = Array.from(
+                    cells[3]?.querySelectorAll(':scope > div > div') ?? [],
+                );
+                const unit =
+                    innerDivs.length >= 2
+                        ? text(innerDivs[1])
+                        : '';
 
                 // Status is inside span.label
                 const statusEl = cells[4]?.querySelector('span.label');
@@ -680,12 +833,12 @@ export class ScraperService {
                 return {
                     id,
                     openedAt: text(cells[1]),
-                    area: areaLines[0] ?? '',
-                    service: areaLines[1] ?? '',
-                    team: areaLines[2] ?? '',
+                    area,
+                    service,
+                    team,
                     description,
-                    requester: text(cells[3]?.querySelector('[style*="font-weight: bolder"]') ?? cells[3]),
-                    unit: text(cells[3]?.querySelectorAll('div')[1] ?? null),
+                    requester,
+                    unit,
                     status: text(statusEl ?? cells[4]),
                     assignee: text(cells[5]),
                     attendedAt: text(cells[6]),
