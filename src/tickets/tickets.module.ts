@@ -6,6 +6,7 @@ import { TicketsController } from './tickets.controller';
 import { SyncScheduler } from './sync.scheduler';
 import { TicketsDynamoDbRepository } from './tickets-dynamodb.repository';
 import { ScraperModule } from '../scraper/scraper.module';
+import { TicketAlertsService } from '../alerts/ticket-alerts.service';
 
 @Module({
     imports: [
@@ -13,7 +14,12 @@ import { ScraperModule } from '../scraper/scraper.module';
         ScraperModule,
     ],
     controllers: [TicketsController],
-    providers: [TicketsDynamoDbRepository, TicketsService, SyncScheduler],
-    exports: [TicketsService, TicketsDynamoDbRepository],
+    providers: [
+        TicketsDynamoDbRepository,
+        TicketAlertsService,
+        TicketsService,
+        SyncScheduler,
+    ],
+    exports: [TicketsService, TicketsDynamoDbRepository, TicketAlertsService],
 })
 export class TicketsModule {}

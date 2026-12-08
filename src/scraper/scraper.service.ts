@@ -16,16 +16,132 @@ export interface RawTicket {
     attendedAt: string;
     priority: string;
     waitTime: string;
+    closingNotes?: string;
+}
+
+export interface ScrapeOptions {
+    /** When true, queries ALL VirtualIF statuses (including ATENDIDA, FINALIZADA, CANCELADA, etc.) */
+    includeClosed?: boolean;
+    /** Explicit VirtualIF status checkbox IDs (overrides automatic discovery) */
+    statusIds?: string[];
+    /** Optional start date filter (DD/MM/YYYY) for historical backfill */
+    dateFrom?: string;
+    /** Optional end date filter (DD/MM/YYYY) for historical backfill */
+    dateTo?: string;
+    /** Cap total pages fetched (100 tickets/page) to avoid Lambda timeout */
+    maxPages?: number;
+    /** Include "Pareceres vinculados" option when supported by VirtualIF */
+    includePareceres?: boolean;
 }
 
 export interface ScrapeResult {
     success: boolean;
     tickets: RawTicket[];
     scrapedAt: Date;
+    mode?: 'active' | 'historical';
+    pagesFetched?: number;
+    totalReported?: number;
+    statusIdsUsed?: string[];
     error?: string;
 }
 
-const TICKETS_API_PATH = 'consultarGssSolicitacaoGerenciamento2.php';
+export interface DiscoveredStatusOption {
+    value: string;
+    label: string;
+    checked: boolean;
+}
+
+const TICKETS_API_ENDPOINT =
+    '/GSS/controlador/gssSolicitacaoGerenciamento/consultarGssSolicitacaoGerenciamento2.php';
+export const DEFAULT_OPEN_STATUS_IDS = ['1', '3']; // 1 = NOVA, 3 = EM ATENDIMENTO
+export const FALLBACK_ALL_STATUS_IDS = [
+    '1',
+    '2',
+    '3',
+    '4',
+    '5',
+    '6',
+    '7',
+    '8',
+    '9',
+    '10',
+    '11',
+];
+
+const CLOSED_STATUS_KEYWORDS = [
+    'ATENDID',
+    'FINALIZ',
+    'RESOLV',
+    'CONCLU',
+    'CANCEL',
+    'IMPOSSIBILIDADE',
+    'SEM RESPOSTA',
+];
+
+export function selectStatusIdsForMode(
+    discovered: DiscoveredStatusOption[],
+    options: Pick<ScrapeOptions, 'includeClosed' | 'statusIds'> = {},
+): string[] {
+    if (options.statusIds && options.statusIds.length > 0) {
+        return Array.from(new Set(options.statusIds.map((s) => s.trim()).filter(Boolean)));
+    }
+
+    if (discovered.length > 0) {
+        if (options.includeClosed) {
+            return Array.from(new Set(discovered.map((opt) => opt.value).filter(Boolean)));
+        }
+        // Active mode: prefer VirtualIF's default checked open statuses (NOVA, PENDENTE, AGUARDANDO RESPOSTA, EM ATENDIMENTO, PAUSADO)
+        const activeFromDom = discovered
+            .filter(
+                (opt) =>
+                    opt.checked ||
+                    !CLOSED_STATUS_KEYWORDS.some((kw) =>
+                        opt.label.toUpperCase().includes(kw),
+                    ),
+            )
+            .map((opt) => opt.value)
+            .filter(Boolean);
+        if (activeFromDom.length > 0) {
+            return Array.from(new Set(activeFromDom));
+        }
+    }
+
+    return options.includeClosed
+        ? [...FALLBACK_ALL_STATUS_IDS]
+        : [...DEFAULT_OPEN_STATUS_IDS];
+}
+
+export function buildVirtualIfQueryUrl(
+    ticketsUrl: string,
+    statusIds: string[],
+    options: Pick<ScrapeOptions, 'dateFrom' | 'dateTo' | 'includePareceres'> = {},
+): string {
+    const baseUrl = new URL(TICKETS_API_ENDPOINT, ticketsUrl);
+    baseUrl.searchParams.set('gssSolicitacaoId', '');
+    baseUrl.searchParams.set('gssSolicitacaoAreaFkId', '-999');
+    baseUrl.searchParams.set('gssSolicitacaoEquipeFkId', '-1');
+    baseUrl.searchParams.set('gssSolicitacaoCmUnidadeGerenciamentoFkId', '-1');
+    for (const statusId of statusIds) {
+        baseUrl.searchParams.append(
+            'formGssSolicitacaoGerenciamentoStatus[]',
+            statusId,
+        );
+    }
+    if (options.dateFrom?.trim()) {
+        baseUrl.searchParams.set('gssDataGeracaoInicio', options.dateFrom.trim());
+    }
+    if (options.dateTo?.trim()) {
+        baseUrl.searchParams.set('gssDataGeracaoFim', options.dateTo.trim());
+    }
+    if (options.includePareceres) {
+        baseUrl.searchParams.set('gssPareceresVinculados', '1');
+    }
+    baseUrl.searchParams.set('gssOrdenacaoTipo', 'status-desc');
+    baseUrl.searchParams.set('gssExibicao', 'tabela');
+    baseUrl.searchParams.set('gssQtdRegistros', '100');
+    baseUrl.searchParams.set('gssEncaminhado', '');
+    return baseUrl.toString();
+}
 
 interface VirtualIfApiResponse {
     status: string;
@@ -46,25 +162,47 @@ export class ScraperService {
 
     constructor(private readonly configService: ConfigService) { }
 
-    async scrape(): Promise<ScrapeResult> {
+    async scrape(options: ScrapeOptions = {}): Promise<ScrapeResult> {
         const scrapedAt = new Date();
+        const mode: 'active' | 'historical' = options.includeClosed
+            ? 'historical'
+            : 'active';
         let browser: Browser | null = null;
 
         try {
             browser = await this.launchBrowser();
             const context = await browser.newContext();
             const page = await context.newPage();
+            page.setDefaultTimeout(90_000);
+            page.setDefaultNavigationTimeout(90_000);
+            await page.route('**/*', (route) => {
+                const type = route.request().resourceType();
+                if (['image', 'font', 'media', 'stylesheet'].includes(type)) {
+                    return route.abort();
+                }
+                return route.continue();
+            });
 
             await this.login(page);
-            const gssPage = await this.openGssModule(page);
-            const tickets = await this.fetchTickets(gssPage);
+            const { tickets, pagesFetched, totalReported, statusIdsUsed } =
+                await this.fetchTickets(page, options);
 
-            this.logger.log(`Scrape completed — ${tickets.length} ticket(s) found`);
-            return { success: true, tickets, scrapedAt };
+            this.logger.log(
+                `Scrape (${mode}) completed — ${tickets.length} ticket(s) across ${pagesFetched} page(s) [statusIds=${statusIdsUsed.join(',')}]`,
+            );
+            return {
+                success: true,
+                tickets,
+                scrapedAt,
+                mode,
+                pagesFetched,
+                totalReported,
+                statusIdsUsed,
+            };
         } catch (error) {
             const message = error instanceof Error ? error.message : String(error);
-            this.logger.error(`Scrape failed: ${message}`);
-            return { success: false, tickets: [], scrapedAt, error: message };
+            this.logger.error(`Scrape (${mode}) failed: ${message}`);
+            return { success: false, tickets: [], scrapedAt, mode, error: message };
         } finally {
             if (browser) await browser.close();
         }
@@ -111,111 +249,202 @@ export class ScraperService {
             throw new Error('Missing VirtualIF credentials in environment variables.');
         }
 
-        this.logger.debug(`Navigating to login page: ${loginUrl}`);
-        await page.goto(loginUrl, { waitUntil: 'networkidle' });
+        const homeUrl = new URL('/home/', loginUrl).toString();
+        this.logger.debug(`Navigating to login page via: ${homeUrl}`);
+        await page.goto(homeUrl, { waitUntil: 'domcontentloaded', timeout: 60_000 });
+        await page.waitForSelector('#username', { timeout: 60_000 });
         await page.fill('#username', username);
         await page.fill('#password', password);
-        await page.click('#kc-login');
-        await page.waitForLoadState('networkidle');
-        this.logger.debug('Login successful');
+        await page.click('#kc-login', { noWaitAfter: true });
+
+        const loginError = page.locator('#input-error, .alert-error, .kc-feedback-text').first();
+        const urlPromise = page.waitForURL(
+            (url) => !url.href.includes('/auth/') && !url.searchParams.has('code'),
+            { waitUntil: 'commit', timeout: 60_000 },
+        );
+        const errorPromise = loginError.waitFor({ state: 'visible', timeout: 60_000 });
+        urlPromise.catch(() => undefined);
+        errorPromise.catch(() => undefined);
+
+        try {
+            const outcome = await Promise.race([
+                urlPromise.then(() => 'redirected' as const),
+                errorPromise.then(() => 'error' as const),
+            ]);
+            if (outcome === 'error') {
+                const errorText = (await loginError.innerText()).trim();
+                throw new Error(`Keycloak login failed at ${page.url()}: ${errorText}`);
+            }
+        } catch (error) {
+            const currentUrl = page.url();
+            const title = await page.title().catch(() => '');
+            this.logger.error(`Login did not complete (url=${currentUrl}, title=${title})`);
+            throw error;
+        }
+
+        this.logger.debug(`Login successful (${page.url()})`);
     }
 
     /**
-     * Clicks the GSS module icon on the dashboard, which opens in a new tab.
-     * Returns the new Page for the GSS module.
+     * Reads all status checkboxes from VirtualIF's Gerenciamento form (?menu=2278)
+     * so historical scrapes include ATENDIDA, FINALIZADA, CANCELADA, etc., without
+     * relying on hardcoded internal IDs.
      */
-    private async openGssModule(page: Page): Promise<Page> {
-        this.logger.debug('Opening GSS module (new tab)');
+    private async discoverStatusOptions(
+        page: Page,
+        ticketsUrl: string,
+    ): Promise<DiscoveredStatusOption[]> {
+        try {
+            await page.goto(ticketsUrl, {
+                waitUntil: 'domcontentloaded',
+                timeout: 60_000,
+            });
+            await page
+                .waitForSelector('input[name="formGssSolicitacaoGerenciamentoStatus[]"]', {
+                    timeout: 15_000,
+                })
+                .catch(() => undefined);
 
-        // The module may open in a new tab or in the current one, depending on the portal version.
-        const newPagePromise = page
-            .context()
-            .waitForEvent('page', { timeout: 10_000 })
-            .catch(() => null);
+            const discovered = await page.evaluate((): DiscoveredStatusOption[] => {
+                const inputs = Array.from(
+                    document.querySelectorAll<HTMLInputElement>(
+                        'input[name="formGssSolicitacaoGerenciamentoStatus[]"]',
+                    ),
+                );
+                return inputs
+                    .map((input) => {
+                        const labelEl =
+                            input.closest('label') ||
+                            (input.id
+                                ? document.querySelector(`label[for="${input.id}"]`)
+                                : null);
+                        const labelText = (
+                            labelEl?.textContent ||
+                            input.nextSibling?.textContent ||
+                            input.parentElement?.textContent ||
+                            ''
+                        )
+                            .replace(/\s+/g, ' ')
+                            .trim();
+                        return {
+                            value: input.value.trim(),
+                            label: labelText,
+                            checked: Boolean(input.checked),
+                        };
+                    })
+                    .filter((item) => Boolean(item.value));
+            });
 
-        // The sidebar menu also has a hidden link to the same module, so target the visible one.
-        await page.locator('a.moduloLink[href*="modulo=GSS"]').first().click();
-
-        const gssPage = (await newPagePromise) ?? page;
-        await gssPage.waitForLoadState('networkidle');
-        this.logger.debug(`GSS module opened: ${gssPage.url()}`);
-        return gssPage;
+            if (discovered.length > 0) {
+                this.logger.debug(
+                    `Discovered ${discovered.length} VirtualIF status checkbox(es): ${discovered
+                        .map((d) => `${d.value}=${d.label}`)
+                        .join(', ')}`,
+                );
+            }
+            return discovered;
+        } catch (err) {
+            const msg = err instanceof Error ? err.message : String(err);
+            this.logger.warn(
+                `Could not dynamically inspect Gerenciamento status checkboxes (${msg}); falling back to default status IDs.`,
+            );
+            return [];
+        }
     }
 
     /**
      * In the GSS module:
-     *  1. Navigate directly to the Gerenciamento view via ticketsUrl (ERR_ABORTED is normal for SPAs)
-     *  2. Wait for the SPA to fully render and attach onClick handlers
-     *  3. Click "Pesquisar" to trigger the tickets API call
-     *  4. Capture and parse all pages of results
+     *  1. Visit /VRTL/?modulo=GSS to establish the legacy PHP session via Keycloak SSO
+     *  2. Discover status IDs from Gerenciamento (?menu=2278) when needed
+     *  3. Query consultarGssSolicitacaoGerenciamento2.php directly with session cookies
+     *  4. Parse all pages (up to options.maxPages) with 100 records per page
      */
-    private async fetchTickets(page: Page): Promise<RawTicket[]> {
+    private async fetchTickets(
+        page: Page,
+        options: ScrapeOptions = {},
+    ): Promise<{
+        tickets: RawTicket[];
+        pagesFetched: number;
+        totalReported: number;
+        statusIdsUsed: string[];
+    }> {
         const ticketsUrl = this.configService.get<string>('virtualif.ticketsUrl');
         if (!ticketsUrl) throw new Error('VIRTUALIF_TICKETS_URL is not configured');
 
-        // Step 1 — Navigate to the Gerenciamento view
-        // SPA hash-routing frequently aborts the navigation prematurely — that's fine.
-        this.logger.debug(`Navigating to tickets URL: ${ticketsUrl}`);
-        try {
-            await page.goto(ticketsUrl, { waitUntil: 'load', timeout: 15_000 });
-        } catch {
-            this.logger.debug('goto aborted (normal for SPA) — continuing');
+        const gssModuleUrl = new URL('/VRTL/?modulo=GSS', ticketsUrl).toString();
+        this.logger.debug(`Establishing VRTL/GSS PHP session: ${gssModuleUrl}`);
+        await page.goto(gssModuleUrl, { waitUntil: 'domcontentloaded', timeout: 90_000 });
+        this.logger.debug(`VRTL/GSS session ready (${page.url()})`);
+
+        const configuredOpenIds = (process.env.SCRAPER_OPEN_STATUS_IDS ?? '')
+            .split(',')
+            .map((s) => s.trim())
+            .filter(Boolean);
+
+        let discovered: DiscoveredStatusOption[] = [];
+        const shouldDiscoverFromForm =
+            !options.statusIds?.length &&
+            (Boolean(options.includeClosed) || configuredOpenIds.length === 0);
+
+        if (shouldDiscoverFromForm) {
+            discovered = await this.discoverStatusOptions(page, ticketsUrl);
         }
 
-        // Step 2 — Give the SPA JS time to fully render the form and wire up handlers
-        await page.waitForTimeout(3_000);
-        await page.waitForSelector('button.btBuscar', { timeout: 20_000 });
-        this.logger.debug('Gerenciamento form ready, button.btBuscar visible');
+        const statusIdsUsed = selectStatusIdsForMode(discovered, {
+            includeClosed: options.includeClosed,
+            statusIds:
+                options.statusIds && options.statusIds.length > 0
+                    ? options.statusIds
+                    : !options.includeClosed && configuredOpenIds.length > 0
+                      ? configuredOpenIds
+                      : undefined,
+        });
 
-        // Step 3 — Register listener THEN fire the click
-        const responsePromise = page.waitForResponse(
-            (res) => res.url().includes(TICKETS_API_PATH),
-            { timeout: 60_000 },
-        );
+        const baseUrl = buildVirtualIfQueryUrl(ticketsUrl, statusIdsUsed, options);
 
-        this.logger.debug('Clicking Pesquisar (button.btBuscar)');
-        await page.click('button.btBuscar');
-
-        const response = await responsePromise;
-        const json = await response.json() as VirtualIfApiResponse;
-
-        if (json.status !== 'ok' || !json.obj?.registros) {
-            throw new Error(`Unexpected API response: ${JSON.stringify(json).slice(0, 200)}`);
-        }
+        const firstPageJson = await this.fetchPageDirect(page, baseUrl, 1);
+        const { qtdRegistrosTotal, qtdPaginasTotal } = firstPageJson.obj.propriedades;
+        const pageLimit =
+            options.maxPages && options.maxPages > 0
+                ? Math.min(qtdPaginasTotal, options.maxPages)
+                : qtdPaginasTotal;
 
         this.logger.debug(
-            `API returned ${json.obj.propriedades.qtdRegistrosTotal} ticket(s) across ${json.obj.propriedades.qtdPaginasTotal} page(s)`,
+            `API returned ${qtdRegistrosTotal} ticket(s) across ${qtdPaginasTotal} page(s) (fetching up to ${pageLimit})`,
         );
 
-        const tickets = await this.parseTicketsHtml(page, json.obj.registros);
+        const tickets = await this.parseTicketsHtml(page, firstPageJson.obj.registros);
+        let pagesFetched = 1;
 
-        // Fetch remaining pages via direct API calls (reuses same session cookies)
-        const { qtdPaginasTotal } = json.obj.propriedades;
-        const firstPageUrl = response.url();
-
-        if (qtdPaginasTotal > 1) {
-            for (let pagina = 2; pagina <= qtdPaginasTotal; pagina++) {
-                this.logger.debug(`Fetching page ${pagina}/${qtdPaginasTotal}`);
-                const pageJson = await this.fetchPageDirect(page, firstPageUrl, pagina);
+        if (pageLimit > 1) {
+            for (let pagina = 2; pagina <= pageLimit; pagina++) {
+                this.logger.debug(`Fetching page ${pagina}/${pageLimit}`);
+                const pageJson = await this.fetchPageDirect(page, baseUrl, pagina);
                 const pageTickets = await this.parseTicketsHtml(page, pageJson.obj.registros);
                 tickets.push(...pageTickets);
+                pagesFetched += 1;
             }
         }
 
-        return tickets;
+        return {
+            tickets,
+            pagesFetched,
+            totalReported: qtdRegistrosTotal,
+            statusIdsUsed,
+        };
     }
 
     /**
-     * Fetches an additional page of tickets by replaying the API URL with a different
-     * paginaAtual value, reusing the browser session (cookies) via page.evaluate→fetch.
+     * Fetches a page of tickets directly from the GSS PHP endpoint,
+     * reusing the browser session (cookies) via page.evaluate→fetch.
      */
     private async fetchPageDirect(
         page: Page,
-        firstPageUrl: string,
+        baseApiUrl: string,
         pagina: number,
     ): Promise<VirtualIfApiResponse> {
-        const url = new URL(firstPageUrl);
-        url.searchParams.set('paginaAtual', String(pagina));
+        const url = new URL(baseApiUrl);
+        url.searchParams.set('pagina', String(pagina));
         const targetUrl = url.toString();
 
         const json = await page.evaluate(async (href: string) => {

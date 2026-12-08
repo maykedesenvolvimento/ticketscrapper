@@ -1,8 +1,14 @@
-import { Injectable, Logger } from '@nestjs/common';
+import { Injectable, Logger, Optional } from '@nestjs/common';
 import { Cron } from '@nestjs/schedule';
 import { OnApplicationBootstrap } from '@nestjs/common';
 import { ScraperService } from '../scraper/scraper.service';
 import { TicketsService } from './tickets.service';
+import {
+    isActiveTicketStatus,
+    TicketsDynamoDbRepository,
+    type DynamoTicketItem,
+} from './tickets-dynamodb.repository';
+import { TicketAlertsService } from '../alerts/ticket-alerts.service';
 
 /**
  * Scheduled sync: scrape + persist on the interval defined by SCRAPER_CRON.
@@ -16,6 +22,10 @@ export class SyncScheduler implements OnApplicationBootstrap {
     constructor(
         private readonly scraperService: ScraperService,
         private readonly ticketsService: TicketsService,
+        @Optional()
+        private readonly dynamoRepo?: TicketsDynamoDbRepository,
+        @Optional()
+        private readonly alertsService?: TicketAlertsService,
     ) { }
 
     /** Runs once when the application finishes bootstrapping. */
@@ -49,17 +59,77 @@ export class SyncScheduler implements OnApplicationBootstrap {
 
     private async runSync(): Promise<void> {
         const result = await this.scraperService.scrape();
+        const scrapedAtIso = result.scrapedAt.toISOString();
 
         if (!result.success) {
             this.logger.error(`Sync failed: ${result.error}`);
+            if (this.dynamoRepo?.isEnabled()) {
+                await this.dynamoRepo
+                    .saveSyncMeta({
+                        lastSyncAt: scrapedAtIso,
+                        lastSyncSuccess: false,
+                        ticketsFound: 0,
+                        ticketsUpserted: 0,
+                        ticketsClosed: 0,
+                        alertsSent: 0,
+                        lastError: result.error,
+                    })
+                    .catch(() => undefined);
+            }
             return;
+        }
+
+        let previousTickets: DynamoTicketItem[] = [];
+        if (this.alertsService && this.dynamoRepo?.isEnabled()) {
+            previousTickets = await this.dynamoRepo.findAll();
         }
 
         const upserted = await this.ticketsService.upsertMany(result.tickets);
         const presentIds = result.tickets.map(t => t.id);
         const closed = await this.ticketsService.markAbsentAsResolved(presentIds);
+
+        let alertsSent = 0;
+        if (this.alertsService && this.dynamoRepo?.isEnabled()) {
+            const presentSet = new Set(presentIds);
+            const closedIds =
+                presentIds.length > 0
+                    ? previousTickets
+                          .filter(
+                              (item) =>
+                                  !presentSet.has(item.id) &&
+                                  isActiveTicketStatus(item.status),
+                          )
+                          .map((item) => item.id)
+                    : [];
+
+            const summary = await this.alertsService.processSyncAlerts({
+                previousTickets,
+                scrapedTickets: result.tickets,
+                closedIds,
+                persistAlertState: (id, state) =>
+                    this.dynamoRepo!.updateAlertState(id, state),
+                now: result.scrapedAt,
+            });
+            alertsSent = summary.sent;
+        }
+
+        if (this.dynamoRepo?.isEnabled()) {
+            await this.dynamoRepo
+                .saveSyncMeta({
+                    lastSyncAt: scrapedAtIso,
+                    lastSuccessAt: scrapedAtIso,
+                    lastSyncSuccess: true,
+                    ticketsFound: result.tickets.length,
+                    ticketsUpserted: upserted,
+                    ticketsClosed: closed,
+                    alertsSent,
+                    lastError: '',
+                })
+                .catch(() => undefined);
+        }
+
         this.logger.log(
-            `Sync completed — ${result.tickets.length} scraped, ${upserted} upserted, ${closed} auto-closed at ${result.scrapedAt.toISOString()}`,
+            `Sync completed — ${result.tickets.length} scraped, ${upserted} upserted, ${closed} auto-closed, ${alertsSent} alert(s) sent at ${scrapedAtIso}`,
         );
     }
 }

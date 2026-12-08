@@ -74,4 +74,96 @@ describe('scraper.lambda — runScraperSync', () => {
         expect(dynamoRepo.upsertMany).not.toHaveBeenCalled();
         expect(dynamoRepo.markAbsentAsResolved).not.toHaveBeenCalled();
     });
+
+    it('processes alerts and saves sync metadata when alertsService and saveSyncMeta are provided', async () => {
+        const scraperService = {
+            scrape: jest.fn().mockResolvedValue({
+                success: true,
+                tickets: [makeTicket('10'), makeTicket('11')],
+                scrapedAt: new Date('2026-12-08T12:00:00.000Z'),
+            }),
+        };
+        const dynamoRepo = {
+            isEnabled: () => true,
+            findAll: jest.fn().mockResolvedValue([
+                {
+                    ...makeTicket('10'),
+                    createdAt: '2026-12-08T10:00:00.000Z',
+                    updatedAt: '2026-12-08T10:00:00.000Z',
+                },
+                {
+                    ...makeTicket('99'),
+                    status: 'EM ATENDIMENTO',
+                    createdAt: '2026-12-08T10:00:00.000Z',
+                    updatedAt: '2026-12-08T10:00:00.000Z',
+                },
+            ]),
+            upsertMany: jest.fn().mockResolvedValue(2),
+            markAbsentAsResolved: jest.fn().mockResolvedValue(1),
+            updateAlertState: jest.fn().mockResolvedValue(undefined),
+            saveSyncMeta: jest.fn().mockResolvedValue(undefined),
+        };
+        const alertsService = {
+            processSyncAlerts: jest.fn().mockResolvedValue({
+                detected: 2,
+                sent: 2,
+                skippedByBusinessHours: false,
+                channelsConfigured: true,
+            }),
+        };
+
+        const output = await runScraperSync({
+            scraperService,
+            dynamoRepo,
+            alertsService,
+        });
+
+        expect(output.alertsSent).toBe(2);
+        expect(alertsService.processSyncAlerts).toHaveBeenCalledWith(
+            expect.objectContaining({
+                closedIds: ['99'],
+            }),
+        );
+        expect(dynamoRepo.saveSyncMeta).toHaveBeenCalledWith(
+            expect.objectContaining({
+                lastSyncSuccess: true,
+                ticketsFound: 2,
+                alertsSent: 2,
+            }),
+        );
+    });
+
+    it('skips markAbsentAsResolved and Telegram alerts during historical backfill (includeClosed: true)', async () => {
+        const scraperService = {
+            scrape: jest.fn().mockResolvedValue({
+                success: true,
+                tickets: [makeTicket('501'), makeTicket('502')],
+                scrapedAt: new Date('2026-12-08T18:00:00.000Z'),
+                mode: 'historical',
+            }),
+        };
+        const dynamoRepo = {
+            isEnabled: () => true,
+            findAll: jest.fn().mockResolvedValue([]),
+            upsertMany: jest.fn().mockResolvedValue(2),
+            markAbsentAsResolved: jest.fn(),
+            saveSyncMeta: jest.fn(),
+        };
+        const alertsService = {
+            processSyncAlerts: jest.fn(),
+        };
+
+        const output = await runScraperSync(
+            { scraperService, dynamoRepo, alertsService },
+            { includeClosed: true, maxPages: 5 },
+        );
+
+        expect(output.success).toBe(true);
+        expect(output.mode).toBe('historical');
+        expect(scraperService.scrape).toHaveBeenCalledWith(
+            expect.objectContaining({ includeClosed: true, maxPages: 5 }),
+        );
+        expect(dynamoRepo.markAbsentAsResolved).not.toHaveBeenCalled();
+        expect(alertsService.processSyncAlerts).not.toHaveBeenCalled();
+    });
 });

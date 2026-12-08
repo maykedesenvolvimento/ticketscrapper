@@ -1,0 +1,811 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Painel TI — Setor de TIC (Campus Paracatu)</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0b0d14;
+            --surface: #13162a;
+            --surface2: #1b1f36;
+            --border: #252a45;
+            --text: #e2e8f0;
+            --muted: #8b96b8;
+            --accent: #6366f1;
+            --green: #22c55e;
+            --amber: #f59e0b;
+            --red: #ef4444;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            line-height: 1.5;
+        }
+
+        header {
+            background: var(--surface);
+            border-bottom: 2px solid var(--border);
+            padding: .85rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: .75rem;
+        }
+
+        .brand-icon {
+            width: 2.3rem;
+            height: 2.3rem;
+            border-radius: .55rem;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.2rem;
+        }
+
+        .brand h1 { font-size: 1.2rem; font-weight: 800; }
+        .brand p { font-size: .76rem; color: var(--muted); }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            padding: .46rem .85rem;
+            border-radius: .5rem;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text);
+            font-size: .82rem;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+        }
+
+        .btn:hover { border-color: var(--accent); }
+        .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+        .btn.green { background: rgba(34, 197, 94, .18); border-color: rgba(34, 197, 94, .5); color: #86efac; }
+        .btn.danger { background: rgba(239, 68, 68, .16); border-color: rgba(239, 68, 68, .45); color: #fca5a5; }
+
+        main {
+            max-width: 1120px;
+            margin: 0 auto;
+            padding: 1.5rem 1.25rem 3rem;
+        }
+
+        .login-wrap {
+            max-width: 420px;
+            margin: 4rem auto;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: .9rem;
+            padding: 1.75rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .field {
+            display: flex;
+            flex-direction: column;
+            gap: .28rem;
+        }
+
+        .field label {
+            font-size: .74rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .05em;
+            color: var(--muted);
+        }
+
+        input, select, textarea {
+            width: 100%;
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: .45rem;
+            padding: .55rem .72rem;
+            font-family: inherit;
+            font-size: .86rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: .5rem;
+            flex-wrap: wrap;
+            margin-bottom: 1.2rem;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: .75rem;
+        }
+
+        .tab-btn {
+            padding: .5rem .95rem;
+            border-radius: .55rem;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            font-size: .84rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .panel {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: .8rem;
+            padding: 1.15rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+
+        .panel-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .75rem;
+            flex-wrap: wrap;
+        }
+
+        .link-editor-row {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: .65rem;
+            padding: .85rem;
+            display: flex;
+            flex-direction: column;
+            gap: .65rem;
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .65rem; }
+        .grid-4 { display: grid; grid-template-columns: 76px 1fr 1fr 120px; gap: .65rem; }
+
+        .row-actions {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .5rem;
+            flex-wrap: wrap;
+        }
+
+        .feedback {
+            padding: .65rem .9rem;
+            border-radius: .55rem;
+            font-size: .84rem;
+            font-weight: 700;
+            display: none;
+            margin-bottom: 1rem;
+        }
+
+        .feedback.ok {
+            display: block;
+            background: rgba(34, 197, 94, .14);
+            border: 1px solid rgba(34, 197, 94, .45);
+            color: #86efac;
+        }
+
+        .feedback.err {
+            display: block;
+            background: rgba(239, 68, 68, .16);
+            border: 1px solid rgba(239, 68, 68, .45);
+            color: #fca5a5;
+        }
+
+        .doc-item {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            border-radius: .65rem;
+            padding: .85rem 1rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .75rem;
+            flex-wrap: wrap;
+        }
+
+        .doc-item.internal { border-left-color: var(--amber); }
+
+        .secret-editor-row {
+            display: grid;
+            grid-template-columns: 1fr 1fr 1fr auto;
+            gap: .5rem;
+            align-items: center;
+        }
+
+        @media (max-width: 760px) {
+            .grid-2, .grid-3, .grid-4, .secret-editor-row {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="brand">
+            <div class="brand-icon">⚙️</div>
+            <div>
+                <h1>Painel da TI — CTIC Paracatu</h1>
+                <p>Gestão dos links do portal, cofre interno da Wiki (senhas/switches) e usuários</p>
+            </div>
+        </div>
+        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
+            <a class="btn" href="/">🏠 Boas-Vindas</a>
+            <a class="btn" href="/tv.html">📺 Painel TV</a>
+            <a class="btn" href="/wiki.html">📚 Wiki</a>
+            <button type="button" class="btn danger" id="btn-logout" style="display:none;">Sair</button>
+        </div>
+    </header>
+
+    <main>
+        <div class="feedback" id="feedback"></div>
+
+        <!-- LOGIN VIEW -->
+        <section class="login-wrap" id="login-view">
+            <div>
+                <h2 style="font-size:1.3rem;font-weight:800;">🔐 Login da Equipe TIC</h2>
+                <p style="font-size:.82rem;color:var(--muted);margin-top:.25rem;">
+                    Entre para editar os botões da página inicial, gerenciar senhas de switches/docs restritos na Wiki e cadastrar colegas da TI.
+                </p>
+            </div>
+            <form id="login-form" style="display:flex;flex-direction:column;gap:.85rem;">
+                <div class="field">
+                    <label for="login-email">E-mail</label>
+                    <input type="email" id="login-email" required placeholder="mayke@agidevsolucoes.com.br" />
+                </div>
+                <div class="field">
+                    <label for="login-password">Senha</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" />
+                </div>
+                <button type="submit" class="btn primary" style="justify-content:center;" id="login-btn">Entrar no Painel</button>
+            </form>
+        </section>
+
+        <!-- ADMIN CONSOLE -->
+        <section id="admin-view" style="display:none;">
+            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.85rem;flex-wrap:wrap;gap:.5rem;">
+                <div style="font-size:.88rem;color:var(--muted);">
+                    Conectado como <strong id="current-user-label" style="color:var(--text);"></strong>
+                </div>
+            </div>
+
+            <div class="tabs">
+                <button type="button" class="tab-btn active" id="tab-btn-links" onclick="showTab('links')">🔗 Links da Página Inicial</button>
+                <button type="button" class="tab-btn" id="tab-btn-docs" onclick="showTab('docs')">🔐 Docs &amp; Cofre da Wiki</button>
+                <button type="button" class="tab-btn" id="tab-btn-users" onclick="showTab('users')" style="display:none;">👥 Equipe TI (Usuários)</button>
+            </div>
+
+            <!-- TAB 1: LINKS DO PORTAL -->
+            <div class="panel" id="pane-links">
+                <div class="panel-head">
+                    <div>
+                        <h2 style="font-size:1.05rem;">Botões da Página de Boas-Vindas (cticptu.web.app)</h2>
+                        <p style="font-size:.8rem;color:var(--muted);">Adicione, reordene ou edite os links exibidos na página inicial do Setor de TIC.</p>
+                    </div>
+                    <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
+                        <button type="button" class="btn" onclick="addNewLink()">➕ Adicionar Link</button>
+                        <button type="button" class="btn primary" onclick="saveLinks()">💾 Salvar Alterações</button>
+                    </div>
+                </div>
+                <div id="links-editor-list" style="display:flex;flex-direction:column;gap:.75rem;"></div>
+            </div>
+
+            <!-- TAB 2: DOCS & COFRE DA WIKI -->
+            <div class="panel" id="pane-docs" style="display:none;">
+                <div class="panel-head">
+                    <div>
+                        <h2 style="font-size:1.05rem;">Documentos da Wiki &amp; Cofre Interno (Switches / Senhas)</h2>
+                        <p style="font-size:.8rem;color:var(--muted);">Documentos marcados como <strong>Restrito TI</strong> exigem login na Wiki para serem exibidos.</p>
+                    </div>
+                    <button type="button" class="btn" onclick="resetDocForm()">➕ Novo Documento</button>
+                </div>
+
+                <form id="doc-form" class="link-editor-row">
+                    <strong id="doc-form-heading" style="font-size:.9rem;color:#c7d2fe;">Novo Documento / Cofre</strong>
+                    <div class="grid-3">
+                        <div class="field">
+                            <label for="doc-title">Título *</label>
+                            <input type="text" id="doc-title" required placeholder="Ex: Senhas dos Switches — Bloco A" />
+                        </div>
+                        <div class="field">
+                            <label for="doc-category">Categoria</label>
+                            <input type="text" id="doc-category" placeholder="Ex: Rede / Switches" />
+                        </div>
+                        <div class="field">
+                            <label for="doc-visibility">Visibilidade</label>
+                            <select id="doc-visibility">
+                                <option value="INTERNAL">🔒 Restrito TI (requer login)</option>
+                                <option value="PUBLIC">🌐 Público na Wiki</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="field">
+                            <label for="doc-summary">Resumo (opcional)</label>
+                            <input type="text" id="doc-summary" placeholder="Breve descrição do documento ou equipamento" />
+                        </div>
+                        <div class="field">
+                            <label for="doc-tags">Tags (separadas por vírgula)</label>
+                            <input type="text" id="doc-tags" placeholder="switch, vlan, senha, infraestrutura" />
+                        </div>
+                    </div>
+                    <div class="field">
+                        <label for="doc-content">Conteúdo / Procedimento *</label>
+                        <textarea id="doc-content" rows="4" required placeholder="IPs de gerenciamento, instruções de acesso SSH/Web, observações..."></textarea>
+                    </div>
+
+                    <div style="display:flex;flex-direction:column;gap:.5rem;">
+                        <div style="display:flex;justify-content:space-between;align-items:center;">
+                            <span style="font-size:.74rem;font-weight:700;text-transform:uppercase;color:#fde68a;">🔑 Credenciais / Senhas vinculadas (mascaradas na Wiki)</span>
+                            <button type="button" class="btn" style="padding:.28rem .6rem;font-size:.74rem;" onclick="addSecretRow()">+ Adicionar Senha</button>
+                        </div>
+                        <div id="secrets-editor-list" style="display:flex;flex-direction:column;gap:.45rem;"></div>
+                    </div>
+
+                    <div style="display:flex;justify-content:flex-end;gap:.5rem;">
+                        <button type="button" class="btn" onclick="resetDocForm()">Limpar</button>
+                        <button type="submit" class="btn primary">💾 Salvar Documento</button>
+                    </div>
+                </form>
+
+                <div id="docs-list" style="display:flex;flex-direction:column;gap:.65rem;"></div>
+            </div>
+
+            <!-- TAB 3: USUÁRIOS DA EQUIPE TI -->
+            <div class="panel" id="pane-users" style="display:none;">
+                <div class="panel-head">
+                    <div>
+                        <h2 style="font-size:1.05rem;">Usuários da Equipe TI</h2>
+                        <p style="font-size:.8rem;color:var(--muted);">Cadastre os colegas do setor de TIC para acessarem o cofre interno e editarem a Wiki.</p>
+                    </div>
+                </div>
+                <form id="user-form" class="link-editor-row">
+                    <div class="grid-3">
+                        <div class="field">
+                            <label for="user-name">Nome *</label>
+                            <input type="text" id="user-name" required placeholder="Nome do técnico" />
+                        </div>
+                        <div class="field">
+                            <label for="user-email">E-mail *</label>
+                            <input type="email" id="user-email" required placeholder="tecnico@iftm.edu.br" />
+                        </div>
+                        <div class="field">
+                            <label for="user-role">Perfil</label>
+                            <select id="user-role">
+                                <option value="STAFF">Técnico TI (STAFF)</option>
+                                <option value="ADMIN">Administrador (ADMIN)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="grid-2" style="align-items:end;">
+                        <div class="field">
+                            <label for="user-password">Senha (mín. 6 caracteres) *</label>
+                            <input type="password" id="user-password" required minlength="6" placeholder="Defina a senha inicial" />
+                        </div>
+                        <div style="display:flex;justify-content:flex-end;">
+                            <button type="submit" class="btn primary">➕ Cadastrar / Atualizar Usuário</button>
+                        </div>
+                    </div>
+                </form>
+
+                <div id="users-list" style="display:flex;flex-direction:column;gap:.55rem;"></div>
+            </div>
+        </section>
+    </main>
+
+    <script src="/config.js"></script>
+    <script>
+        const CFG = window.CTICPTU_CONFIG || {};
+        const PARAMS = new URLSearchParams(window.location.search);
+        const API_BASE = (PARAMS.get('api') || CFG.apiBaseUrl || '').replace(/\/+$/, '');
+
+        let currentUser = null;
+        let portalLinks = [];
+        let wikiDocs = [];
+        let editingDocId = null;
+
+        const esc = s =>
+            String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+        function getToken() {
+            return localStorage.getItem('cticptu_token') || '';
+        }
+
+        function showFeedback(text, isError = false) {
+            const el = document.getElementById('feedback');
+            el.textContent = text;
+            el.className = isError ? 'feedback err' : 'feedback ok';
+            setTimeout(() => { el.className = 'feedback'; }, 5000);
+        }
+
+        async function api(path, opts = {}) {
+            const token = getToken();
+            const res = await fetch(`${API_BASE}${path}`, {
+                ...opts,
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+                    ...(opts.headers || {}),
+                },
+            });
+            const data = await res.json().catch(() => ({}));
+            if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+            return data;
+        }
+
+        function showTab(tab) {
+            ['links', 'docs', 'users'].forEach((t) => {
+                document.getElementById(`pane-${t}`).style.display = t === tab ? 'flex' : 'none';
+                document.getElementById(`tab-btn-${t}`).classList.toggle('active', t === tab);
+            });
+        }
+
+        async function initSession() {
+            const token = getToken();
+            if (!token) {
+                document.getElementById('login-view').style.display = 'flex';
+                document.getElementById('admin-view').style.display = 'none';
+                document.getElementById('btn-logout').style.display = 'none';
+                return;
+            }
+            try {
+                const { user } = await api('/auth/me');
+                currentUser = user;
+                localStorage.setItem('cticptu_user', JSON.stringify(user));
+                document.getElementById('login-view').style.display = 'none';
+                document.getElementById('admin-view').style.display = 'block';
+                document.getElementById('btn-logout').style.display = 'inline-flex';
+                document.getElementById('current-user-label').textContent =
+                    `${user.name} (${user.email}) — ${user.role}`;
+                document.getElementById('tab-btn-users').style.display =
+                    user.role === 'ADMIN' ? 'inline-flex' : 'none';
+
+                await Promise.all([
+                    loadLinks(),
+                    loadDocs(),
+                    user.role === 'ADMIN' ? loadUsers() : Promise.resolve(),
+                ]);
+
+                if (window.location.hash === '#docs') showTab('docs');
+            } catch {
+                localStorage.removeItem('cticptu_token');
+                localStorage.removeItem('cticptu_user');
+                document.getElementById('login-view').style.display = 'flex';
+                document.getElementById('admin-view').style.display = 'none';
+            }
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('login-btn');
+            btn.disabled = true;
+            try {
+                const email = document.getElementById('login-email').value.trim();
+                const password = document.getElementById('login-password').value;
+                const data = await api('/auth/login', {
+                    method: 'POST',
+                    body: JSON.stringify({ email, password }),
+                });
+                localStorage.setItem('cticptu_token', data.token);
+                localStorage.setItem('cticptu_user', JSON.stringify(data.user));
+                await initSession();
+            } catch (err) {
+                showFeedback(err.message, true);
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        document.getElementById('btn-logout').addEventListener('click', () => {
+            localStorage.removeItem('cticptu_token');
+            localStorage.removeItem('cticptu_user');
+            currentUser = null;
+            initSession();
+        });
+
+        /* ---- LINKS MANAGEMENT ---- */
+        async function loadLinks() {
+            const data = await api('/portal/links');
+            portalLinks = Array.isArray(data.links) ? data.links : [];
+            renderLinksEditor();
+        }
+
+        function renderLinksEditor() {
+            const container = document.getElementById('links-editor-list');
+            container.innerHTML = portalLinks.map((item, idx) => `
+                <div class="link-editor-row">
+                    <div class="grid-4">
+                        <div class="field">
+                            <label>Ícone</label>
+                            <input type="text" value="${esc(item.icon || '🔗')}" onchange="updateLinkField(${idx}, 'icon', this.value)" />
+                        </div>
+                        <div class="field">
+                            <label>Título do Botão *</label>
+                            <input type="text" value="${esc(item.title)}" onchange="updateLinkField(${idx}, 'title', this.value)" />
+                        </div>
+                        <div class="field">
+                            <label>URL / Destino *</label>
+                            <input type="text" value="${esc(item.url)}" placeholder="/tv.html ou https://..." onchange="updateLinkField(${idx}, 'url', this.value)" />
+                        </div>
+                        <div class="field">
+                            <label>Cor</label>
+                            <input type="color" value="${esc(item.color || '#6366f1')}" style="height:36px;padding:.2rem;" onchange="updateLinkField(${idx}, 'color', this.value)" />
+                        </div>
+                    </div>
+                    <div class="grid-2">
+                        <div class="field">
+                            <label>Descrição</label>
+                            <input type="text" value="${esc(item.description || '')}" onchange="updateLinkField(${idx}, 'description', this.value)" />
+                        </div>
+                        <div class="field">
+                            <label>Visibilidade</label>
+                            <select onchange="updateLinkField(${idx}, 'visibility', this.value)">
+                                <option value="PUBLIC" ${item.visibility !== 'INTERNAL' ? 'selected' : ''}>🌐 Público na página inicial</option>
+                                <option value="INTERNAL" ${item.visibility === 'INTERNAL' ? 'selected' : ''}>🔒 Restrito (apenas logados)</option>
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row-actions">
+                        <label style="display:inline-flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted);cursor:pointer;">
+                            <input type="checkbox" style="width:auto;" ${item.openInNewTab ? 'checked' : ''} onchange="updateLinkField(${idx}, 'openInNewTab', this.checked)" />
+                            Abrir em nova aba
+                        </label>
+                        <div style="display:flex;gap:.4rem;">
+                            <button type="button" class="btn" onclick="moveLink(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
+                            <button type="button" class="btn" onclick="moveLink(${idx}, 1)" ${idx === portalLinks.length - 1 ? 'disabled' : ''}>↓</button>
+                            <button type="button" class="btn danger" onclick="removeLink(${idx})">🗑 Remover</button>
+                        </div>
+                    </div>
+                </div>`).join('');
+        }
+
+        function updateLinkField(idx, field, val) {
+            if (!portalLinks[idx]) return;
+            portalLinks[idx][field] = val;
+        }
+
+        function addNewLink() {
+            portalLinks.push({
+                id: `link-${Date.now()}`,
+                title: 'Novo Acesso',
+                description: '',
+                url: 'https://',
+                icon: '🔗',
+                color: '#22c55e',
+                visibility: 'PUBLIC',
+                openInNewTab: true,
+                order: portalLinks.length + 1,
+            });
+            renderLinksEditor();
+        }
+
+        function moveLink(idx, delta) {
+            const target = idx + delta;
+            if (target < 0 || target >= portalLinks.length) return;
+            const tmp = portalLinks[idx];
+            portalLinks[idx] = portalLinks[target];
+            portalLinks[target] = tmp;
+            renderLinksEditor();
+        }
+
+        function removeLink(idx) {
+            portalLinks.splice(idx, 1);
+            renderLinksEditor();
+        }
+
+        async function saveLinks() {
+            try {
+                const payload = portalLinks.map((l, i) => ({ ...l, order: i + 1 }));
+                const data = await api('/portal/links', {
+                    method: 'PUT',
+                    body: JSON.stringify({ links: payload }),
+                });
+                portalLinks = data.links;
+                renderLinksEditor();
+                showFeedback('Links da página de boas-vindas salvos com sucesso!');
+            } catch (err) {
+                showFeedback(`Erro ao salvar links: ${err.message}`, true);
+            }
+        }
+
+        /* ---- WIKI DOCS & SECRETS ---- */
+        async function loadDocs() {
+            const data = await api('/wiki/docs');
+            wikiDocs = Array.isArray(data.docs) ? data.docs : [];
+            renderDocsList();
+        }
+
+        function addSecretRow(sec = { label: '', value: '', note: '' }) {
+            const list = document.getElementById('secrets-editor-list');
+            const row = document.createElement('div');
+            row.className = 'secret-editor-row';
+            row.innerHTML = `
+                <input type="text" class="sec-label" value="${esc(sec.label)}" placeholder="Ex: Switch Core Bloco A (admin)" />
+                <input type="text" class="sec-value" value="${esc(sec.value)}" placeholder="Senha / chave" />
+                <input type="text" class="sec-note" value="${esc(sec.note || '')}" placeholder="IP / porta / observação" />
+                <button type="button" class="btn danger" onclick="this.parentElement.remove()">✕</button>
+            `;
+            list.appendChild(row);
+        }
+
+        function collectSecretsFromForm() {
+            return Array.from(document.querySelectorAll('#secrets-editor-list .secret-editor-row'))
+                .map((row) => ({
+                    label: row.querySelector('.sec-label').value.trim(),
+                    value: row.querySelector('.sec-value').value.trim(),
+                    note: row.querySelector('.sec-note').value.trim() || undefined,
+                }))
+                .filter((s) => s.label && s.value);
+        }
+
+        function resetDocForm() {
+            editingDocId = null;
+            document.getElementById('doc-form-heading').textContent = 'Novo Documento / Cofre';
+            document.getElementById('doc-title').value = '';
+            document.getElementById('doc-category').value = '';
+            document.getElementById('doc-visibility').value = 'INTERNAL';
+            document.getElementById('doc-summary').value = '';
+            document.getElementById('doc-tags').value = '';
+            document.getElementById('doc-content').value = '';
+            document.getElementById('secrets-editor-list').innerHTML = '';
+        }
+
+        function editDoc(docId) {
+            const doc = wikiDocs.find((d) => d.id === docId);
+            if (!doc) return;
+            editingDocId = doc.id;
+            document.getElementById('doc-form-heading').textContent = `Editando: ${doc.title}`;
+            document.getElementById('doc-title').value = doc.title;
+            document.getElementById('doc-category').value = doc.category || '';
+            document.getElementById('doc-visibility').value = doc.visibility || 'INTERNAL';
+            document.getElementById('doc-summary').value = doc.summary || '';
+            document.getElementById('doc-tags').value = (doc.tags || []).join(', ');
+            document.getElementById('doc-content').value = doc.content || '';
+            document.getElementById('secrets-editor-list').innerHTML = '';
+            (doc.secrets || []).forEach((s) => addSecretRow(s));
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        async function deleteDoc(docId) {
+            if (!confirm('Remover este documento da Wiki?')) return;
+            try {
+                await api(`/wiki/docs/${encodeURIComponent(docId)}`, { method: 'DELETE' });
+                showFeedback('Documento removido.');
+                await loadDocs();
+            } catch (err) {
+                showFeedback(err.message, true);
+            }
+        }
+
+        document.getElementById('doc-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                const payload = {
+                    title: document.getElementById('doc-title').value.trim(),
+                    category: document.getElementById('doc-category').value.trim(),
+                    visibility: document.getElementById('doc-visibility').value,
+                    summary: document.getElementById('doc-summary').value.trim() || undefined,
+                    tags: document.getElementById('doc-tags').value.split(',').map((t) => t.trim()).filter(Boolean),
+                    content: document.getElementById('doc-content').value.trim(),
+                    secrets: collectSecretsFromForm(),
+                };
+                if (editingDocId) {
+                    await api(`/wiki/docs/${encodeURIComponent(editingDocId)}`, {
+                        method: 'PUT',
+                        body: JSON.stringify(payload),
+                    });
+                    showFeedback('Documento atualizado na Wiki!');
+                } else {
+                    await api('/wiki/docs', {
+                        method: 'POST',
+                        body: JSON.stringify(payload),
+                    });
+                    showFeedback('Documento criado na Wiki!');
+                }
+                resetDocForm();
+                await loadDocs();
+            } catch (err) {
+                showFeedback(`Erro ao salvar documento: ${err.message}`, true);
+            }
+        });
+
+        function renderDocsList() {
+            const list = document.getElementById('docs-list');
+            if (wikiDocs.length === 0) {
+                list.innerHTML = `<div style="color:var(--muted);font-size:.85rem;">Nenhum documento cadastrado ainda.</div>`;
+                return;
+            }
+            list.innerHTML = wikiDocs.map((doc) => `
+                <div class="doc-item ${doc.visibility === 'INTERNAL' ? 'internal' : ''}">
+                    <div>
+                        <strong style="font-size:.94rem;">${doc.visibility === 'INTERNAL' ? '🔒' : '🌐'} ${esc(doc.title)}</strong>
+                        <div style="font-size:.76rem;color:var(--muted);">
+                            ${esc(doc.category)} • ${(doc.secrets || []).length} credencial(is) • Atualizado por ${esc(doc.updatedBy || 'Equipe TI')}
+                        </div>
+                    </div>
+                    <div style="display:flex;gap:.45rem;">
+                        <button type="button" class="btn" onclick="editDoc('${esc(doc.id)}')">✏️ Editar</button>
+                        <button type="button" class="btn danger" onclick="deleteDoc('${esc(doc.id)}')">🗑 Excluir</button>
+                    </div>
+                </div>`).join('');
+        }
+
+        /* ---- USERS MANAGEMENT ---- */
+        async function loadUsers() {
+            const data = await api('/admin/users');
+            const users = Array.isArray(data.users) ? data.users : [];
+            document.getElementById('users-list').innerHTML = users.map((u) => `
+                <div class="doc-item">
+                    <div>
+                        <strong>${esc(u.name)}</strong> <span style="color:var(--muted);font-size:.82rem;">(${esc(u.email)})</span>
+                        <div style="font-size:.74rem;color:#a5b4fc;font-weight:700;">${esc(u.role)}</div>
+                    </div>
+                    ${u.email !== currentUser?.email ? `<button type="button" class="btn danger" onclick="deleteUser('${esc(u.email)}')">🗑 Remover</button>` : '<span style="font-size:.74rem;color:var(--green);">Você</span>'}
+                </div>`).join('');
+        }
+
+        document.getElementById('user-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            try {
+                await api('/admin/users', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        name: document.getElementById('user-name').value.trim(),
+                        email: document.getElementById('user-email').value.trim(),
+                        role: document.getElementById('user-role').value,
+                        password: document.getElementById('user-password').value,
+                    }),
+                });
+                document.getElementById('user-name').value = '';
+                document.getElementById('user-email').value = '';
+                document.getElementById('user-password').value = '';
+                showFeedback('Usuário cadastrado/atualizado com sucesso!');
+                await loadUsers();
+            } catch (err) {
+                showFeedback(err.message, true);
+            }
+        });
+
+        async function deleteUser(email) {
+            if (!confirm(`Remover o acesso de ${email}?`)) return;
+            try {
+                await api(`/admin/users/${encodeURIComponent(email)}`, { method: 'DELETE' });
+                showFeedback('Usuário removido.');
+                await loadUsers();
+            } catch (err) {
+                showFeedback(err.message, true);
+            }
+        }
+
+        initSession();
+    </script>
+</body>
+
+</html>

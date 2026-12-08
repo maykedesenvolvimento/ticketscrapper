@@ -17,10 +17,10 @@ provider:
   timeout: 30
   logRetentionInDays: 14
   tags:
-    Project: iftm
+    Project: IFTM
     Service: cticptu
   stackTags:
-    Project: iftm
+    Project: IFTM
     Service: cticptu
   environment:
     NODE_ENV: ${self:provider.stage}
@@ -32,6 +32,15 @@ provider:
     VIRTUALIF_USERNAME: ${env:VIRTUALIF_USERNAME, ''}
     VIRTUALIF_PASSWORD: ${env:VIRTUALIF_PASSWORD, ''}
     CORS_ALLOWED_ORIGINS: ${env:CORS_ALLOWED_ORIGINS, 'https://cticptu.web.app,https://cticptu.firebaseapp.com,http://localhost:3000'}
+    TELEGRAM_BOT_TOKEN: ${env:TELEGRAM_BOT_TOKEN, ''}
+    TELEGRAM_CHAT_ID: ${env:TELEGRAM_CHAT_ID, ''}
+    ALERT_WEBHOOK_URL: ${env:ALERT_WEBHOOK_URL, ''}
+    ALERT_SLA_HOURS: ${env:ALERT_SLA_HOURS, '24'}
+    ALERT_BUSINESS_HOURS_ONLY: ${env:ALERT_BUSINESS_HOURS_ONLY, 'false'}
+    ALERT_BUSINESS_START_HOUR: ${env:ALERT_BUSINESS_START_HOUR, '7'}
+    ALERT_BUSINESS_END_HOUR: ${env:ALERT_BUSINESS_END_HOUR, '19'}
+    CTICPTU_APP_URL: ${env:CTICPTU_APP_URL, 'https://cticptu.web.app'}
+    PORTAL_JWT_SECRET: ${env:PORTAL_JWT_SECRET, 'cticptu-portal-jwt-secret-v1'}
   iam:
     role:
       statements:
@@ -40,6 +49,7 @@ provider:
             - dynamodb:GetItem
             - dynamodb:PutItem
             - dynamodb:UpdateItem
+            - dynamodb:DeleteItem
             - dynamodb:Query
             - dynamodb:Scan
           Resource:
@@ -56,7 +66,7 @@ functions:
       patterns:
         - 'dist/api-handler.js'
     tags:
-      Project: iftm
+      Project: IFTM
       Service: cticptu
     url:
       cors:
@@ -67,15 +77,19 @@ functions:
         allowedHeaders:
           - content-type
           - x-scrape-token
+          - authorization
         allowedMethods:
           - GET
           - POST
+          - PUT
+          - PATCH
+          - DELETE
 
   scraper:
     handler: dist/scraper-handler.handler
     description: 'CTICPTU scheduled VirtualIF ticket scraper (Playwright + @sparticuz/chromium -> DynamoDB)'
-    memorySize: 1536
-    timeout: 120
+    memorySize: 2048
+    timeout: 180
     package:
       patterns:
         - 'dist/scraper-handler.js'
@@ -84,7 +98,7 @@ functions:
         - 'node_modules/playwright/**'
         - 'node_modules/playwright-core/**'
     tags:
-      Project: iftm
+      Project: IFTM
       Service: cticptu
     events:
       # Every 15 minutes during business hours (Mon-Fri 07:00-19:00 BRT = 10:00-22:00 UTC)
@@ -117,6 +131,6 @@ resources:
             KeyType: HASH
         Tags:
           - Key: Project
-            Value: iftm
+            Value: IFTM
           - Key: Service
             Value: cticptu

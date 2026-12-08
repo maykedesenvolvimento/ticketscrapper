@@ -8,5 +8,9 @@
     apiBaseUrl: isLocal
       ? ''
       : 'https://5ihj2cq56mcnohqkbz64ih5zu40ymqxe.lambda-url.sa-east-1.on.aws',
+    virtualifTicketsUrl: 'https://virtualif.iftm.edu.br/VRTL/',
+    watchdogStaleMinutes: 30,
+    slaWarningHours: 24,
+    slaCriticalHours: 72,
   };
 })();

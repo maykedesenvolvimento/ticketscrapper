@@ -1,5 +1,10 @@
 import type { APIGatewayProxyEventV2 } from 'aws-lambda';
 import { handleApiRequest, type ApiLambdaDeps } from './api.lambda';
+import {
+    hashPasswordScrypt,
+    signPortalJwt,
+    type WikiDocItem,
+} from '../portal/portal.service';
 
 function makeEvent(
     method: string,
@@ -59,16 +64,14 @@ describe('api.lambda — handleApiRequest', () => {
         ...overrides,
     });
 
-    it('returns health status with matching CORS origin', async () => {
+    it('returns health status without duplicating Function URL CORS headers', async () => {
         const res = await handleApiRequest(
             makeEvent('GET', '/health', { origin: 'https://cticptu.web.app' }),
             makeDeps(),
         );
 
         expect(res.statusCode).toBe(200);
-        expect(res.headers?.['Access-Control-Allow-Origin']).toBe(
-            'https://cticptu.web.app',
-        );
+        expect(res.headers?.['Access-Control-Allow-Origin']).toBeUndefined();
         expect(JSON.parse(res.body ?? '{}')).toEqual({
             status: 'ok',
             service: 'cticptu-api',
@@ -105,9 +108,7 @@ describe('api.lambda — handleApiRequest', () => {
             makeDeps(),
         );
         expect(res.statusCode).toBe(204);
-        expect(res.headers?.['Access-Control-Allow-Origin']).toBe(
-            'http://localhost:3000',
-        );
+        expect(res.headers?.['Access-Control-Allow-Origin']).toBeUndefined();
     });
 
     it('enforces X-Scrape-Token on POST /tickets/scrape when configured', async () => {
@@ -134,5 +135,159 @@ describe('api.lambda — handleApiRequest', () => {
         );
         expect(allowed.statusCode).toBe(200);
         expect(JSON.parse(allowed.body ?? '{}').ticketsFound).toBe(1);
+    });
+
+    it('returns syncMeta on GET /tickets/sync-status and GET /health', async () => {
+        const syncMeta = {
+            id: '__SYNC_META__',
+            lastSyncAt: '2026-12-08T15:00:00.000Z',
+            lastSuccessAt: '2026-12-08T15:00:00.000Z',
+            lastSyncSuccess: true,
+            ticketsFound: 4,
+            ticketsUpserted: 4,
+            ticketsClosed: 0,
+            alertsSent: 1,
+            updatedAt: '2026-12-08T15:00:00.000Z',
+        };
+        const deps = makeDeps();
+        deps.dynamoRepo.getSyncMeta = jest.fn().mockResolvedValue(syncMeta);
+
+        const statusRes = await handleApiRequest(
+            makeEvent('GET', '/tickets/sync-status'),
+            deps,
+        );
+        expect(statusRes.statusCode).toBe(200);
+        expect(JSON.parse(statusRes.body ?? '{}')).toEqual({
+            ok: true,
+            syncMeta,
+        });
+
+        const healthRes = await handleApiRequest(makeEvent('GET', '/health'), deps);
+        expect(healthRes.statusCode).toBe(200);
+        expect(JSON.parse(healthRes.body ?? '{}').syncMeta).toEqual(syncMeta);
+    });
+
+    it('serves GET /wiki, GET /wiki/export and PUT /tickets/:id/solution', async () => {
+        const resolvedTicket = {
+            ...sampleTicket,
+            id: '131099',
+            status: 'FINALIZADA',
+            solution: {
+                summary: 'Cabo de rede substituído.',
+                tags: ['rede'],
+                updatedAt: '2026-12-08T16:00:00.000Z',
+                publishToWiki: true,
+            },
+        };
+        const deps = makeDeps();
+        deps.dynamoRepo.findAll = jest.fn().mockResolvedValue([resolvedTicket]);
+        deps.dynamoRepo.saveSolution = jest
+            .fn()
+            .mockResolvedValue(resolvedTicket);
+
+        const wikiRes = await handleApiRequest(makeEvent('GET', '/wiki'), deps);
+        expect(wikiRes.statusCode).toBe(200);
+        const catalog = JSON.parse(wikiRes.body ?? '{}');
+        expect(catalog.totalArticles).toBe(1);
+        expect(catalog.totalDocumented).toBe(1);
+
+        const exportRes = await handleApiRequest(
+            makeEvent('GET', '/wiki/export'),
+            deps,
+        );
+        expect(exportRes.statusCode).toBe(200);
+        expect(exportRes.body).toContain('# Wiki da TI — CTIC Paracatu');
+
+        const saveEvent = makeEvent('PUT', '/tickets/131099/solution');
+        saveEvent.body = JSON.stringify({
+            summary: 'Cabo de rede substituído.',
+            tags: ['rede'],
+        });
+        // Without auth -> 401
+        const unauthPut = await handleApiRequest(saveEvent, deps);
+        expect(unauthPut.statusCode).toBe(401);
+
+        // With valid Bearer token -> 200
+        const token = signPortalJwt(
+            { email: 'mayke@agidevsolucoes.com.br', name: 'Mayke', role: 'ADMIN' },
+            'cticptu-portal-jwt-secret-v1',
+        );
+        const authedPut = await handleApiRequest(
+            { ...saveEvent, headers: { authorization: `Bearer ${token}` } },
+            deps,
+        );
+        expect(authedPut.statusCode).toBe(200);
+        expect(deps.dynamoRepo.saveSolution).toHaveBeenCalledWith(
+            '131099',
+            expect.objectContaining({ summary: 'Cabo de rede substituído.' }),
+        );
+    });
+
+    it('enforces login for INTERNAL Wiki docs (e.g. switch passwords) and portal links editing', async () => {
+        const docs: WikiDocItem[] = [
+            {
+                id: 'doc-pub',
+                title: 'Manual Wi-Fi Eduroam',
+                category: 'Rede',
+                content: 'Configure usando seu e-mail institucional.',
+                tags: ['wifi'],
+                visibility: 'PUBLIC',
+                createdAt: '2026-12-08T10:00:00.000Z',
+                updatedAt: '2026-12-08T10:00:00.000Z',
+            },
+            {
+                id: 'doc-secret',
+                title: 'Senhas dos Switches',
+                category: 'Infraestrutura',
+                content: 'Acesso administrativo VLAN 99',
+                secrets: [{ label: 'SW-Core', value: 'top-secret' }],
+                tags: ['switches'],
+                visibility: 'INTERNAL',
+                createdAt: '2026-12-08T10:00:00.000Z',
+                updatedAt: '2026-12-08T10:00:00.000Z',
+            },
+        ];
+
+        const deps = makeDeps({ portalJwtSecret: 'test-jwt-secret' });
+        deps.dynamoRepo.listWikiDocs = jest.fn().mockResolvedValue(docs);
+        deps.dynamoRepo.getPortalUser = jest.fn().mockResolvedValue({
+            id: '__USER__#mayke@agidevsolucoes.com.br',
+            email: 'mayke@agidevsolucoes.com.br',
+            name: 'Mayke',
+            role: 'ADMIN',
+            passwordHash: hashPasswordScrypt('minha-senha-agidev'),
+            createdAt: '2026-12-08T10:00:00.000Z',
+            updatedAt: '2026-12-08T10:00:00.000Z',
+        });
+
+        // Public visitor sees only PUBLIC docs, but knows 1 internal doc exists
+        const publicRes = await handleApiRequest(makeEvent('GET', '/wiki/docs'), deps);
+        expect(publicRes.statusCode).toBe(200);
+        const pubBody = JSON.parse(publicRes.body ?? '{}');
+        expect(pubBody.docs).toHaveLength(1);
+        expect(pubBody.docs[0].id).toBe('doc-pub');
+        expect(pubBody.internalDocsCount).toBe(1);
+        expect(pubBody.authenticated).toBe(false);
+
+        // Login with password
+        const loginEvent = makeEvent('POST', '/auth/login');
+        loginEvent.body = JSON.stringify({
+            email: 'mayke@agidevsolucoes.com.br',
+            password: 'minha-senha-agidev',
+        });
+        const loginRes = await handleApiRequest(loginEvent, deps);
+        expect(loginRes.statusCode).toBe(200);
+        const { token } = JSON.parse(loginRes.body ?? '{}');
+        expect(token).toBeTruthy();
+
+        // Authenticated TI staff sees BOTH public and internal switch-password docs
+        const authedRes = await handleApiRequest(
+            makeEvent('GET', '/wiki/docs', { authorization: `Bearer ${token}` }),
+            deps,
+        );
+        expect(authedRes.statusCode).toBe(200);
+        const authedBody = JSON.parse(authedRes.body ?? '{}');
+        expect(authedBody.docs).toHaveLength(2);
+        expect(authedBody.authenticated).toBe(true);
     });
 });

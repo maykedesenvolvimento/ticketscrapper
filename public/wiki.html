@@ -1,0 +1,1111 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Wiki da TI — Setor de TIC (Campus Paracatu)</title>
+    <style>
+        *, *::before, *::after {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        :root {
+            --bg: #0b0d14;
+            --surface: #13162a;
+            --surface2: #1b1f36;
+            --border: #252a45;
+            --text: #e2e8f0;
+            --muted: #8b96b8;
+            --accent: #6366f1;
+            --green: #22c55e;
+            --amber: #f59e0b;
+            --red: #ef4444;
+        }
+
+        body {
+            min-height: 100vh;
+            background: var(--bg);
+            color: var(--text);
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            line-height: 1.5;
+        }
+
+        header {
+            position: sticky;
+            top: 0;
+            z-index: 20;
+            background: var(--surface);
+            border-bottom: 2px solid var(--border);
+            padding: .85rem 1.5rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .brand {
+            display: flex;
+            align-items: center;
+            gap: .8rem;
+        }
+
+        .brand-icon {
+            width: 2.4rem;
+            height: 2.4rem;
+            border-radius: .6rem;
+            background: var(--accent);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+
+        .brand h1 {
+            font-size: 1.3rem;
+            font-weight: 800;
+            line-height: 1.15;
+        }
+
+        .brand h1 span { color: var(--accent); }
+        .brand p { font-size: .78rem; color: var(--muted); }
+
+        .hd-actions {
+            display: flex;
+            align-items: center;
+            gap: .5rem;
+            flex-wrap: wrap;
+        }
+
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .4rem;
+            padding: .46rem .82rem;
+            border-radius: .5rem;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--text);
+            font-size: .8rem;
+            font-weight: 700;
+            text-decoration: none;
+            cursor: pointer;
+            transition: border-color .15s, background .15s;
+        }
+
+        .btn:hover { border-color: var(--accent); }
+
+        .btn.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .btn.amber {
+            background: rgba(245, 158, 11, .16);
+            border-color: rgba(245, 158, 11, .5);
+            color: #fde68a;
+        }
+
+        main {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 1.25rem 1.5rem 3rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1.15rem;
+        }
+
+        .tabs {
+            display: flex;
+            gap: .5rem;
+            flex-wrap: wrap;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: .65rem;
+        }
+
+        .tab-btn {
+            display: inline-flex;
+            align-items: center;
+            gap: .45rem;
+            padding: .5rem .95rem;
+            border-radius: .55rem;
+            border: 1px solid var(--border);
+            background: var(--surface);
+            color: var(--muted);
+            font-size: .84rem;
+            font-weight: 700;
+            cursor: pointer;
+        }
+
+        .tab-btn.active {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #fff;
+        }
+
+        .tab-pill {
+            padding: .08rem .45rem;
+            border-radius: 99px;
+            font-size: .72rem;
+            background: rgba(255, 255, 255, .14);
+        }
+
+        .kpi-bar {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+            gap: .75rem;
+        }
+
+        .kpi {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: .7rem;
+            padding: .85rem 1rem;
+        }
+
+        .kpi strong {
+            display: block;
+            font-size: 1.6rem;
+            font-weight: 800;
+            line-height: 1.1;
+        }
+
+        .kpi strong.green { color: var(--green); }
+        .kpi strong.accent { color: #a5b4fc; }
+        .kpi strong.amber { color: var(--amber); }
+        .kpi span { font-size: .75rem; color: var(--muted); }
+
+        .lock-banner {
+            background: linear-gradient(135deg, rgba(245, 158, 11, .14), rgba(99, 102, 241, .14));
+            border: 1px solid rgba(245, 158, 11, .45);
+            border-radius: .75rem;
+            padding: .95rem 1.15rem;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .lock-banner p {
+            font-size: .86rem;
+            color: #fef3c7;
+        }
+
+        .lock-banner small {
+            display: block;
+            color: var(--muted);
+            margin-top: .15rem;
+        }
+
+        .notice {
+            background: rgba(34, 197, 94, .1);
+            border: 1px solid rgba(34, 197, 94, .35);
+            color: #bbf7d0;
+            border-radius: .6rem;
+            padding: .6rem .9rem;
+            font-size: .8rem;
+        }
+
+        .filters {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: .7rem;
+            padding: .9rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: .75rem;
+        }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: 1fr 240px auto;
+            gap: .65rem;
+            align-items: center;
+        }
+
+        .filter-row input,
+        .filter-row select {
+            width: 100%;
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: .5rem;
+            padding: .55rem .8rem;
+            font-size: .88rem;
+        }
+
+        .toggle-check {
+            display: inline-flex;
+            align-items: center;
+            gap: .45rem;
+            font-size: .82rem;
+            font-weight: 600;
+            cursor: pointer;
+            white-space: nowrap;
+        }
+
+        .tag-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: .4rem;
+        }
+
+        .tag-chip {
+            padding: .2rem .6rem;
+            border-radius: 99px;
+            font-size: .74rem;
+            font-weight: 700;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--muted);
+            cursor: pointer;
+        }
+
+        .tag-chip.active {
+            background: rgba(99, 102, 241, .22);
+            border-color: var(--accent);
+            color: #c7d2fe;
+        }
+
+        .category-section {
+            display: flex;
+            flex-direction: column;
+            gap: .75rem;
+        }
+
+        .cat-heading {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+            padding-bottom: .45rem;
+            gap: .75rem;
+            flex-wrap: wrap;
+        }
+
+        .cat-heading h2 {
+            font-size: 1.08rem;
+            font-weight: 800;
+            color: #c7d2fe;
+        }
+
+        .cat-heading span { font-size: .78rem; color: var(--muted); }
+
+        .articles-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(340px, 1fr));
+            gap: .85rem;
+        }
+
+        .article-card {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-left: 4px solid var(--accent);
+            border-radius: .7rem;
+            padding: .9rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: .6rem;
+        }
+
+        .article-card.documented { border-left-color: var(--green); }
+        .article-card.internal { border-left-color: var(--amber); }
+
+        .art-top {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .5rem;
+        }
+
+        .art-id {
+            font-size: .92rem;
+            font-weight: 800;
+            color: #a5b4fc;
+        }
+
+        .badge {
+            font-size: .68rem;
+            font-weight: 800;
+            padding: .15rem .5rem;
+            border-radius: .35rem;
+            text-transform: uppercase;
+            border: 1px solid var(--border);
+            background: var(--surface2);
+            color: var(--muted);
+        }
+
+        .badge.doc {
+            color: #86efac;
+            background: rgba(34, 197, 94, .16);
+            border-color: rgba(34, 197, 94, .45);
+        }
+
+        .badge.internal {
+            color: #fde68a;
+            background: rgba(245, 158, 11, .18);
+            border-color: rgba(245, 158, 11, .5);
+        }
+
+        .art-block-lbl {
+            font-size: .68rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: .06em;
+            color: var(--muted);
+            margin-bottom: .15rem;
+        }
+
+        .art-problem {
+            font-size: .88rem;
+            color: var(--text);
+            white-space: pre-wrap;
+        }
+
+        .art-solution {
+            background: var(--bg);
+            border: 1px solid var(--border);
+            border-radius: .5rem;
+            padding: .6rem .75rem;
+            font-size: .86rem;
+            color: #dcfce7;
+            white-space: pre-wrap;
+        }
+
+        .art-solution.pending {
+            color: var(--muted);
+            font-style: italic;
+        }
+
+        .art-steps {
+            font-size: .82rem;
+            color: var(--text);
+            margin-top: .35rem;
+            padding-top: .35rem;
+            border-top: 1px dashed var(--border);
+            white-space: pre-wrap;
+        }
+
+        /* Secrets / Switch passwords table inside internal Wiki docs */
+        .secrets-list {
+            display: flex;
+            flex-direction: column;
+            gap: .45rem;
+            background: var(--bg);
+            border: 1px solid rgba(245, 158, 11, .35);
+            border-radius: .55rem;
+            padding: .65rem .75rem;
+        }
+
+        .secret-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .5rem;
+            padding: .35rem 0;
+            border-bottom: 1px dashed rgba(37, 42, 69, .8);
+            flex-wrap: wrap;
+        }
+
+        .secret-row:last-child { border-bottom: none; padding-bottom: 0; }
+
+        .secret-val {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            font-size: .82rem;
+            color: #fde68a;
+            background: rgba(245, 158, 11, .1);
+            padding: .15rem .45rem;
+            border-radius: .3rem;
+        }
+
+        .art-tags { display: flex; flex-wrap: wrap; gap: .3rem; }
+        .art-tag {
+            font-size: .7rem;
+            font-weight: 700;
+            padding: .12rem .48rem;
+            border-radius: .3rem;
+            background: var(--surface2);
+            color: #c7d2fe;
+        }
+
+        .art-footer {
+            margin-top: auto;
+            padding-top: .5rem;
+            border-top: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: .5rem;
+            font-size: .74rem;
+            color: var(--muted);
+        }
+
+        .empty-state {
+            background: var(--surface);
+            border: 1px dashed var(--border);
+            border-radius: .75rem;
+            padding: 2.2rem 1.5rem;
+            text-align: center;
+            color: var(--muted);
+        }
+
+        /* Modals */
+        .modal-backdrop {
+            position: fixed;
+            inset: 0;
+            background: rgba(5, 7, 15, .78);
+            backdrop-filter: blur(4px);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 1rem;
+            z-index: 100;
+        }
+
+        .modal-backdrop.open { display: flex; }
+
+        .modal {
+            width: 100%;
+            max-width: 600px;
+            background: var(--surface);
+            border: 1px solid var(--border);
+            border-radius: .85rem;
+            overflow: hidden;
+        }
+
+        .modal.sm { max-width: 420px; }
+
+        .modal-head {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: .9rem 1.1rem;
+            background: var(--surface2);
+            border-bottom: 1px solid var(--border);
+        }
+
+        .modal-body {
+            padding: 1rem 1.1rem;
+            display: flex;
+            flex-direction: column;
+            gap: .7rem;
+        }
+
+        .modal-body label {
+            display: block;
+            font-size: .74rem;
+            font-weight: 700;
+            color: var(--muted);
+            text-transform: uppercase;
+            margin-bottom: .25rem;
+        }
+
+        .modal-body input,
+        .modal-body textarea {
+            width: 100%;
+            background: var(--bg);
+            color: var(--text);
+            border: 1px solid var(--border);
+            border-radius: .45rem;
+            padding: .55rem .7rem;
+            font-family: inherit;
+            font-size: .88rem;
+        }
+
+        .grid-2 {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: .65rem;
+        }
+
+        @media (max-width: 760px) {
+            .filter-row, .grid-2 { grid-template-columns: 1fr; }
+            .articles-grid { grid-template-columns: 1fr; }
+        }
+    </style>
+</head>
+
+<body>
+    <header>
+        <div class="brand">
+            <div class="brand-icon">📚</div>
+            <div>
+                <h1>Wiki da <span>TI</span> — CTIC Paracatu</h1>
+                <p>Base de conhecimento pública e cofre restrito da equipe CTIC (IFTM)</p>
+            </div>
+        </div>
+        <div class="hd-actions" id="hd-actions">
+            <a class="btn" href="/">🏠 Início</a>
+            <a class="btn" href="/tv.html">📺 Painel TV</a>
+            <button type="button" class="btn" id="btn-export-md">⬇️ Exportar .md</button>
+            <span id="auth-controls"></span>
+        </div>
+    </header>
+
+    <main>
+        <div class="tabs">
+            <button type="button" class="tab-btn active" id="tab-tickets" onclick="switchTab('tickets')">
+                🎫 Base de Chamados (Pública) <span class="tab-pill" id="tab-count-tickets">0</span>
+            </button>
+            <button type="button" class="tab-btn" id="tab-docs" onclick="switchTab('docs')">
+                📖 Manuais &amp; 🔐 Cofre TI (Switches/Senhas) <span class="tab-pill" id="tab-count-docs">0</span>
+            </button>
+        </div>
+
+        <div id="restricted-banner-slot"></div>
+
+        <!-- TAB 1: BASE DE CHAMADOS -->
+        <div id="view-tickets" style="display:flex;flex-direction:column;gap:1.1rem;">
+            <div class="notice">
+                🔒 <strong>Privacidade (LGPD):</strong> nomes de solicitantes, CPFs, e-mails, telefones e matrículas são removidos/anonimizados automaticamente nos artigos públicos e na exportação.
+            </div>
+
+            <section class="kpi-bar">
+                <div class="kpi"><strong id="kpi-articles">—</strong><span>Artigos na Wiki</span></div>
+                <div class="kpi"><strong class="green" id="kpi-documented">—</strong><span>Soluções documentadas</span></div>
+                <div class="kpi"><strong class="accent" id="kpi-categories">—</strong><span>Serviços / Categorias</span></div>
+                <div class="kpi"><strong class="amber" id="kpi-internal-docs">—</strong><span>Docs restritos (TI)</span></div>
+            </section>
+
+            <section class="filters">
+                <div class="filter-row">
+                    <input type="search" id="filter-q" placeholder="Buscar por erro, serviço, #ID, tag ou solução..." />
+                    <select id="filter-category">
+                        <option value="">Todas as categorias / serviços</option>
+                    </select>
+                    <label class="toggle-check">
+                        <input type="checkbox" id="filter-documented" />
+                        Somente documentados
+                    </label>
+                </div>
+                <div class="tag-bar" id="tag-bar"></div>
+            </section>
+
+            <section id="wiki-content">
+                <div class="empty-state">Carregando base de conhecimento...</div>
+            </section>
+        </div>
+
+        <!-- TAB 2: MANUAIS & COFRE INTERNO (SENHAS DE SWITCHES, ETC.) -->
+        <div id="view-docs" style="display:none;flex-direction:column;gap:1.1rem;">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:.75rem;flex-wrap:wrap;">
+                <input type="search" id="docs-search" placeholder="Filtrar manuais, switches, IPs, credenciais ou tags..." style="flex:1;min-width:240px;background:var(--surface);color:var(--text);border:1px solid var(--border);border-radius:.5rem;padding:.55rem .85rem;font-size:.88rem;" />
+                <a class="btn primary" href="/admin.html#docs" id="btn-manage-docs" style="display:none;">➕ Gerenciar Docs &amp; Senhas</a>
+            </div>
+            <section id="docs-content">
+                <div class="empty-state">Carregando manuais e documentos...</div>
+            </section>
+        </div>
+    </main>
+
+    <!-- Modal Login Equipe TI -->
+    <div class="modal-backdrop" id="login-modal">
+        <div class="modal sm">
+            <div class="modal-head">
+                <strong>🔐 Acesso Restrito — Equipe TIC</strong>
+                <button type="button" class="btn" onclick="closeLoginModal()">✕</button>
+            </div>
+            <form class="modal-body" id="login-form">
+                <p style="font-size:.82rem;color:var(--muted);">
+                    Faça login com seu usuário da equipe CTIC para visualizar senhas de switches, credenciais internas e documentar soluções.
+                </p>
+                <div>
+                    <label for="login-email">E-mail</label>
+                    <input type="email" id="login-email" required placeholder="seu.email@agidevsolucoes.com.br" />
+                </div>
+                <div>
+                    <label for="login-password">Senha</label>
+                    <input type="password" id="login-password" required placeholder="••••••••" />
+                </div>
+                <span id="login-error" style="font-size:.8rem;color:#f87171;"></span>
+                <button type="submit" class="btn primary" id="login-submit" style="justify-content:center;">Entrar</button>
+            </form>
+        </div>
+    </div>
+
+    <!-- Modal de Edição de Solução de Chamado -->
+    <div class="modal-backdrop" id="edit-modal">
+        <div class="modal">
+            <div class="modal-head">
+                <strong id="edit-modal-title">Documentar Solução</strong>
+                <button type="button" class="btn" id="edit-modal-close">✕</button>
+            </div>
+            <div class="modal-body">
+                <div>
+                    <label for="edit-summary">Solução aplicada *</label>
+                    <textarea id="edit-summary" rows="3" placeholder="Descreva de forma objetiva como o problema foi resolvido..."></textarea>
+                </div>
+                <div>
+                    <label for="edit-steps">Passo a passo técnico (opcional)</label>
+                    <textarea id="edit-steps" rows="3" placeholder="1. Verificar cabo/rede&#10;2. Reiniciar spooler..."></textarea>
+                </div>
+                <div class="grid-2">
+                    <div>
+                        <label for="edit-category">Categoria / Serviço</label>
+                        <input type="text" id="edit-category" placeholder="Ex: Impressoras / Rede Wi-Fi" />
+                    </div>
+                    <div>
+                        <label for="edit-tags">Tags (separadas por vírgula)</label>
+                        <input type="text" id="edit-tags" placeholder="impressora, driver, rede" />
+                    </div>
+                </div>
+                <div class="grid-2" style="align-items:end;">
+                    <div>
+                        <label for="edit-author">Técnico responsável</label>
+                        <input type="text" id="edit-author" placeholder="Seu nome" />
+                    </div>
+                    <div style="display:flex;justify-content:flex-end;gap:.5rem;align-items:center;">
+                        <span id="edit-status" style="font-size:.78rem;"></span>
+                        <button type="button" class="btn primary" id="edit-save-btn">💾 Salvar na Wiki</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/config.js"></script>
+    <script>
+        const CFG = window.CTICPTU_CONFIG || {};
+        const PARAMS = new URLSearchParams(window.location.search);
+        const API_BASE = (PARAMS.get('api') || CFG.apiBaseUrl || '').replace(/\/+$/, '');
+
+        let currentCatalog = null;
+        let currentDocsState = { docs: [], internalDocsCount: 0, authenticated: false };
+        let selectedTag = PARAMS.get('tag') || '';
+        let editingArticleId = null;
+        let activeTab = PARAMS.get('tab') === 'docs' ? 'docs' : 'tickets';
+
+        const esc = s =>
+            String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+        function getToken() {
+            return localStorage.getItem('cticptu_token') || '';
+        }
+
+        function getCurrentUser() {
+            try {
+                return JSON.parse(localStorage.getItem('cticptu_user') || 'null');
+            } catch {
+                return null;
+            }
+        }
+
+        function renderAuthControls() {
+            const slot = document.getElementById('auth-controls');
+            const manageBtn = document.getElementById('btn-manage-docs');
+            const token = getToken();
+            const user = getCurrentUser();
+            if (token && user) {
+                manageBtn.style.display = 'inline-flex';
+                slot.innerHTML = `
+                    <a class="btn primary" href="/admin.html">⚙️ Painel TI (${esc(user.name)})</a>
+                    <button type="button" class="btn" onclick="logout()">Sair</button>
+                `;
+            } else {
+                manageBtn.style.display = 'none';
+                slot.innerHTML = `<button type="button" class="btn amber" onclick="openLoginModal()">🔐 Login TI</button>`;
+            }
+        }
+
+        function openLoginModal() {
+            document.getElementById('login-error').textContent = '';
+            document.getElementById('login-modal').classList.add('open');
+            document.getElementById('login-email').focus();
+        }
+
+        function closeLoginModal() {
+            document.getElementById('login-modal').classList.remove('open');
+        }
+
+        function logout() {
+            localStorage.removeItem('cticptu_token');
+            localStorage.removeItem('cticptu_user');
+            renderAuthControls();
+            loadDocs();
+        }
+
+        document.getElementById('login-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const email = document.getElementById('login-email').value.trim();
+            const password = document.getElementById('login-password').value;
+            const errEl = document.getElementById('login-error');
+            const btn = document.getElementById('login-submit');
+            errEl.textContent = '';
+            btn.disabled = true;
+            try {
+                const res = await fetch(`${API_BASE}/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ email, password }),
+                });
+                const data = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+                localStorage.setItem('cticptu_token', data.token);
+                localStorage.setItem('cticptu_user', JSON.stringify(data.user));
+                closeLoginModal();
+                renderAuthControls();
+                await loadDocs();
+            } catch (err) {
+                errEl.textContent = err.message;
+            } finally {
+                btn.disabled = false;
+            }
+        });
+
+        function switchTab(tab) {
+            activeTab = tab;
+            document.getElementById('tab-tickets').classList.toggle('active', tab === 'tickets');
+            document.getElementById('tab-docs').classList.toggle('active', tab === 'docs');
+            document.getElementById('view-tickets').style.display = tab === 'tickets' ? 'flex' : 'none';
+            document.getElementById('view-docs').style.display = tab === 'docs' ? 'flex' : 'none';
+        }
+
+        function renderRestrictedBanner() {
+            const slot = document.getElementById('restricted-banner-slot');
+            const isAuthed = Boolean(getToken()) && currentDocsState.authenticated;
+            if (isAuthed) {
+                slot.innerHTML = '';
+                return;
+            }
+            const countText =
+                currentDocsState.internalDocsCount > 0
+                    ? `Há <strong>${currentDocsState.internalDocsCount}</strong> documento(s) restrito(s) (senhas de switches, credenciais e infraestrutura) ocultos.`
+                    : 'Área restrita para senhas de switches, acessos de servidores e procedimentos internos da CTIC.';
+            slot.innerHTML = `
+                <div class="lock-banner">
+                    <div>
+                        <p>🔐 <strong>Conteúdo restrito da equipe TIC:</strong> ${countText}</p>
+                        <small>A Wiki de chamados permanece pública e anonimizada. Faça login para liberar o cofre interno e editar soluções.</small>
+                    </div>
+                    <button type="button" class="btn amber" onclick="openLoginModal()">🔓 Fazer Login TI</button>
+                </div>`;
+        }
+
+        function buildFilterQuery() {
+            const qs = new URLSearchParams();
+            const q = document.getElementById('filter-q').value.trim();
+            const category = document.getElementById('filter-category').value;
+            const onlyDoc = document.getElementById('filter-documented').checked;
+            if (q) qs.set('q', q);
+            if (category) qs.set('category', category);
+            if (selectedTag) qs.set('tag', selectedTag);
+            if (onlyDoc) qs.set('onlyDocumented', 'true');
+            return qs.toString();
+        }
+
+        async function loadWiki() {
+            const content = document.getElementById('wiki-content');
+            try {
+                const qs = buildFilterQuery();
+                const res = await fetch(`${API_BASE}/wiki${qs ? `?${qs}` : ''}`);
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                const catalog = await res.json();
+                currentCatalog = catalog;
+                renderWiki(catalog);
+            } catch (err) {
+                content.innerHTML = `<div class="empty-state">⚠️ Falha ao carregar Wiki: ${esc(err.message)}</div>`;
+            }
+        }
+
+        async function loadDocs() {
+            try {
+                const token = getToken();
+                const res = await fetch(`${API_BASE}/wiki/docs`, {
+                    headers: token ? { Authorization: `Bearer ${token}` } : {},
+                });
+                if (!res.ok) throw new Error(`HTTP ${res.status}`);
+                currentDocsState = await res.json();
+                if (token && !currentDocsState.authenticated) {
+                    localStorage.removeItem('cticptu_token');
+                    localStorage.removeItem('cticptu_user');
+                    renderAuthControls();
+                }
+                document.getElementById('kpi-internal-docs').textContent =
+                    currentDocsState.internalDocsCount ?? 0;
+                document.getElementById('tab-count-docs').textContent =
+                    (currentDocsState.docs || []).length;
+                renderRestrictedBanner();
+                renderDocs();
+            } catch (err) {
+                document.getElementById('docs-content').innerHTML =
+                    `<div class="empty-state">⚠️ Falha ao carregar manuais/cofre: ${esc(err.message)}</div>`;
+            }
+        }
+
+        function renderDocs() {
+            const q = (document.getElementById('docs-search').value || '').trim().toLowerCase();
+            const docs = (currentDocsState.docs || []).filter((d) => {
+                if (!q) return true;
+                const hay = [
+                    d.title,
+                    d.category,
+                    d.summary || '',
+                    d.content || '',
+                    (d.tags || []).join(' '),
+                    (d.secrets || []).map((s) => `${s.label} ${s.note || ''}`).join(' '),
+                ].join(' ').toLowerCase();
+                return hay.includes(q);
+            });
+
+            const container = document.getElementById('docs-content');
+            if (docs.length === 0) {
+                container.innerHTML = `<div class="empty-state">Nenhum manual ou documento visível ainda.${getToken() ? '<br/><br/><a class="btn primary" href="/admin.html#docs">➕ Criar primeiro documento / senha de switch</a>' : ''}</div>`;
+                return;
+            }
+
+            container.innerHTML = `<div class="articles-grid">${docs.map((doc) => {
+                const isInternal = doc.visibility === 'INTERNAL';
+                const secretsHtml = Array.isArray(doc.secrets) && doc.secrets.length > 0
+                    ? `<div class="secrets-list">
+                        <div class="art-block-lbl" style="color:#fde68a;">🔑 Credenciais / Acessos</div>
+                        ${doc.secrets.map((sec, idx) => {
+                            const spanId = `sec-${doc.id}-${idx}`;
+                            return `<div class="secret-row">
+                                <div>
+                                    <strong style="font-size:.82rem;">${esc(sec.label)}</strong>
+                                    ${sec.note ? `<div style="font-size:.72rem;color:var(--muted);">${esc(sec.note)}</div>` : ''}
+                                </div>
+                                <div style="display:flex;align-items:center;gap:.35rem;">
+                                    <span class="secret-val" id="${esc(spanId)}" data-real="${esc(sec.value)}" data-shown="0">••••••••</span>
+                                    <button type="button" class="btn" style="padding:.2rem .45rem;font-size:.72rem;" onclick="toggleSecret('${esc(spanId)}')">👁️</button>
+                                    <button type="button" class="btn" style="padding:.2rem .45rem;font-size:.72rem;" onclick="copySecret('${esc(spanId)}', this)">📋</button>
+                                </div>
+                            </div>`;
+                        }).join('')}
+                    </div>`
+                    : '';
+
+                return `<article class="article-card ${isInternal ? 'internal' : 'documented'}">
+                    <div class="art-top">
+                        <span class="art-id">${esc(doc.title)}</span>
+                        <span class="badge ${isInternal ? 'internal' : 'doc'}">${isInternal ? '🔒 Restrito TI' : '🌐 Público'}</span>
+                    </div>
+                    <div style="font-size:.74rem;color:var(--muted);font-weight:700;">${esc(doc.category)}</div>
+                    ${doc.summary ? `<div class="art-problem">${esc(doc.summary)}</div>` : ''}
+                    <div class="art-solution" style="color:var(--text);">${esc(doc.content)}</div>
+                    ${secretsHtml}
+                    <div class="art-tags">
+                        ${(doc.tags || []).map((t) => `<span class="art-tag">#${esc(t)}</span>`).join('')}
+                    </div>
+                    <div class="art-footer">
+                        <span>Atualizado por ${esc(doc.updatedBy || 'Equipe TI')}</span>
+                        ${getToken() ? `<a class="btn" style="padding:.24rem .55rem;font-size:.72rem;" href="/admin.html#docs">✏️ Editar no Painel</a>` : ''}
+                    </div>
+                </article>`;
+            }).join('')}</div>`;
+        }
+
+        function toggleSecret(spanId) {
+            const el = document.getElementById(spanId);
+            if (!el) return;
+            const shown = el.getAttribute('data-shown') === '1';
+            el.textContent = shown ? '••••••••' : el.getAttribute('data-real');
+            el.setAttribute('data-shown', shown ? '0' : '1');
+        }
+
+        function copySecret(spanId, btn) {
+            const el = document.getElementById(spanId);
+            if (!el) return;
+            navigator.clipboard?.writeText(el.getAttribute('data-real') || '');
+            const prev = btn.textContent;
+            btn.textContent = '✓';
+            setTimeout(() => { btn.textContent = prev; }, 1200);
+        }
+
+        function renderWiki(catalog) {
+            document.getElementById('kpi-articles').textContent = catalog.totalArticles;
+            document.getElementById('kpi-documented').textContent = catalog.totalDocumented;
+            document.getElementById('kpi-categories').textContent = catalog.categories.length;
+            document.getElementById('tab-count-tickets').textContent = catalog.totalArticles;
+
+            const catSelect = document.getElementById('filter-category');
+            const prevCat = catSelect.value;
+            if (catSelect.options.length <= 1 && catalog.categories.length > 0) {
+                catSelect.innerHTML =
+                    '<option value="">Todas as categorias / serviços</option>' +
+                    catalog.categories
+                        .map((c) => `<option value="${esc(c.name)}">${esc(c.name)} (${c.totalArticles})</option>`)
+                        .join('');
+                catSelect.value = prevCat;
+            }
+
+            document.getElementById('tag-bar').innerHTML = (catalog.tags || [])
+                .slice(0, 18)
+                .map(({ tag, count }) => `<button type="button" class="tag-chip ${selectedTag === tag ? 'active' : ''}" onclick="toggleTag('${esc(tag)}')">#${esc(tag)} (${count})</button>`)
+                .join('');
+
+            const content = document.getElementById('wiki-content');
+            if (!catalog.articles || catalog.articles.length === 0) {
+                content.innerHTML = `<div class="empty-state">Nenhum artigo encontrado com os filtros atuais.</div>`;
+                return;
+            }
+
+            const byCat = new Map();
+            for (const art of catalog.articles) {
+                if (!byCat.has(art.category)) byCat.set(art.category, []);
+                byCat.get(art.category).push(art);
+            }
+
+            content.innerHTML = catalog.categories
+                .map((cat) => {
+                    const list = byCat.get(cat.name) || [];
+                    if (list.length === 0) return '';
+                    return `
+                    <section class="category-section">
+                        <div class="cat-heading">
+                            <h2>${esc(cat.name)}</h2>
+                            <span>${cat.totalArticles} chamado(s) • ${cat.documentedArticles} com solução documentada</span>
+                        </div>
+                        <div class="articles-grid">
+                            ${list.map(renderArticleCard).join('')}
+                        </div>
+                    </section>`;
+                })
+                .join('');
+        }
+
+        function renderArticleCard(art) {
+            const trail = (art.statusHistory || []).map((h) => h.toStatus).join(' → ');
+            return `
+            <article class="article-card ${art.hasManualSolution ? 'documented' : ''}">
+                <div class="art-top">
+                    <span class="art-id">#${esc(art.id)}</span>
+                    <span class="badge ${art.hasManualSolution ? 'doc' : ''}">
+                        ${art.hasManualSolution ? '✓ Documentado' : esc(art.status)}
+                    </span>
+                </div>
+                <div>
+                    <div class="art-block-lbl">Problema (anonimizado)</div>
+                    <div class="art-problem">${esc(art.problemSummary)}</div>
+                </div>
+                <div>
+                    <div class="art-block-lbl">Solução aplicada</div>
+                    <div class="art-solution ${art.hasManualSolution ? '' : 'pending'}">
+                        ${esc(art.solutionSummary)}
+                        ${art.solutionSteps ? `<div class="art-steps">${esc(art.solutionSteps)}</div>` : ''}
+                    </div>
+                </div>
+                <div class="art-tags">
+                    ${(art.tags || []).map((t) => `<span class="art-tag">#${esc(t)}</span>`).join('')}
+                </div>
+                <div class="art-footer">
+                    <span>${trail ? esc(trail) : esc(art.openedAt || art.unit)}</span>
+                    <button type="button" class="btn" style="padding:.28rem .6rem;font-size:.74rem;" onclick="openEditModal('${esc(art.id)}')">
+                        ✏️ ${art.hasManualSolution ? 'Editar' : 'Documentar'}
+                    </button>
+                </div>
+            </article>`;
+        }
+
+        function toggleTag(tag) {
+            selectedTag = selectedTag === tag ? '' : tag;
+            loadWiki();
+        }
+
+        function openEditModal(articleId) {
+            if (!getToken()) {
+                openLoginModal();
+                return;
+            }
+            const art = currentCatalog?.articles?.find((a) => String(a.id) === String(articleId));
+            if (!art) return;
+            editingArticleId = art.id;
+            const user = getCurrentUser();
+            document.getElementById('edit-modal-title').textContent = `Documentar Solução — Chamado #${art.id}`;
+            document.getElementById('edit-summary').value = art.hasManualSolution ? art.solutionSummary : '';
+            document.getElementById('edit-steps').value = art.solutionSteps || '';
+            document.getElementById('edit-category').value = art.category || '';
+            document.getElementById('edit-tags').value = (art.tags || []).join(', ');
+            document.getElementById('edit-author').value = art.updatedBy || user?.name || '';
+            document.getElementById('edit-status').textContent = '';
+            document.getElementById('edit-modal').classList.add('open');
+        }
+
+        function closeEditModal() {
+            document.getElementById('edit-modal').classList.remove('open');
+            editingArticleId = null;
+        }
+
+        document.getElementById('edit-modal-close').addEventListener('click', closeEditModal);
+        document.getElementById('edit-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'edit-modal') closeEditModal();
+        });
+        document.getElementById('login-modal').addEventListener('click', (e) => {
+            if (e.target.id === 'login-modal') closeLoginModal();
+        });
+
+        document.getElementById('edit-save-btn').addEventListener('click', async () => {
+            if (!editingArticleId) return;
+            const summary = document.getElementById('edit-summary').value.trim();
+            const steps = document.getElementById('edit-steps').value.trim();
+            const category = document.getElementById('edit-category').value.trim();
+            const tags = document.getElementById('edit-tags').value.split(',').map((s) => s.trim()).filter(Boolean);
+            const updatedBy = document.getElementById('edit-author').value.trim();
+            const statusEl = document.getElementById('edit-status');
+
+            if (!summary) {
+                statusEl.style.color = '#f87171';
+                statusEl.textContent = 'Informe a solução.';
+                return;
+            }
+
+            statusEl.style.color = 'var(--muted)';
+            statusEl.textContent = 'Salvando...';
+
+            try {
+                const res = await fetch(`${API_BASE}/tickets/${encodeURIComponent(editingArticleId)}/solution`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        Authorization: `Bearer ${getToken()}`,
+                    },
+                    body: JSON.stringify({
+                        summary,
+                        steps: steps || undefined,
+                        category: category || undefined,
+                        tags,
+                        updatedBy: updatedBy || undefined,
+                        publishToWiki: true,
+                    }),
+                });
+                const body = await res.json().catch(() => ({}));
+                if (!res.ok) throw new Error(body.message || `HTTP ${res.status}`);
+                closeEditModal();
+                await loadWiki();
+            } catch (err) {
+                statusEl.style.color = '#f87171';
+                statusEl.textContent = `Erro: ${err.message}`;
+            }
+        });
+
+        document.getElementById('btn-export-md').addEventListener('click', () => {
+            const qs = buildFilterQuery();
+            window.location.href = `${API_BASE}/wiki/export${qs ? `?${qs}` : ''}`;
+        });
+
+        let debounceTimer = null;
+        document.getElementById('filter-q').addEventListener('input', () => {
+            clearTimeout(debounceTimer);
+            debounceTimer = setTimeout(loadWiki, 250);
+        });
+        document.getElementById('filter-category').addEventListener('change', loadWiki);
+        document.getElementById('filter-documented').addEventListener('change', loadWiki);
+        document.getElementById('docs-search').addEventListener('input', renderDocs);
+
+        if (PARAMS.get('q')) {
+            document.getElementById('filter-q').value = PARAMS.get('q');
+        }
+        renderAuthControls();
+        switchTab(activeTab);
+        loadWiki();
+        loadDocs();
+    </script>
+</body>
+
+</html>

@@ -10,6 +10,8 @@
     "build:lambda:api": "esbuild src/lambda/api.lambda.ts --bundle --platform=node --target=node20 --external:@sparticuz/chromium --external:playwright --external:playwright-core --external:chromium-bidi --external:class-transformer --external:class-validator --external:@nestjs/microservices --external:@nestjs/websockets --outfile=dist/api-handler.js",
     "build:lambda:scraper": "esbuild src/lambda/scraper.lambda.ts --bundle --platform=node --target=node20 --external:@sparticuz/chromium --external:playwright --external:playwright-core --external:chromium-bidi --external:class-transformer --external:class-validator --external:@nestjs/microservices --external:@nestjs/websockets --outfile=dist/scraper-handler.js",
     "build:lambda": "npm run build:lambda:api && npm run build:lambda:scraper",
+    "sync:history": "ts-node -r tsconfig-paths/register src/scripts/backfill-history.ts",
+    "seed:portal": "ts-node -r tsconfig-paths/register src/scripts/seed-portal.ts",
     "deploy:prod": "npm run build:lambda && serverless deploy --stage prod --region sa-east-1",
     "deploy:hosting": "firebase deploy --only hosting",
     "format": "prettier --write \"src/**/*.ts\" \"test/**/*.ts\"",
