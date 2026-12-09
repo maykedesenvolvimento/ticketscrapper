@@ -241,18 +241,26 @@ export function selectStatusIdsForMode(
             return Array.from(new Set(discovered.map((opt) => opt.value).filter(Boolean)));
         }
         // Active mode: prefer VirtualIF's default checked open statuses (NOVA, PENDENTE, AGUARDANDO RESPOSTA, EM ATENDIMENTO, PAUSADO)
-        const activeFromDom = discovered
+        const checkedFromDom = discovered
+            .filter((opt) => opt.checked)
+            .map((opt) => opt.value)
+            .filter(Boolean);
+        if (checkedFromDom.length > 0 && checkedFromDom.length < discovered.length) {
+            return Array.from(new Set(checkedFromDom));
+        }
+
+        const activeByLabel = discovered
             .filter(
                 (opt) =>
-                    opt.checked ||
+                    opt.label.trim().length > 0 &&
                     !CLOSED_STATUS_KEYWORDS.some((kw) =>
                         opt.label.toUpperCase().includes(kw),
                     ),
             )
             .map((opt) => opt.value)
             .filter(Boolean);
-        if (activeFromDom.length > 0) {
-            return Array.from(new Set(activeFromDom));
+        if (activeByLabel.length > 0) {
+            return Array.from(new Set(activeByLabel));
         }
     }
 

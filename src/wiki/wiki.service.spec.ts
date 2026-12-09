@@ -175,6 +175,16 @@ describe('Historical scraper filters & statusHistory persistence', () => {
         const activeIds = selectStatusIdsForMode(discovered, { includeClosed: false });
         expect(activeIds).toEqual(['1', '2', '4', '3', '5']);
 
+        // Even when VirtualIF checkbox labels are empty in DOM, active mode must ONLY use checked checkboxes
+        const unlabeledDiscovered = discovered.map((d) => ({ ...d, label: '' }));
+        expect(selectStatusIdsForMode(unlabeledDiscovered, { includeClosed: false })).toEqual([
+            '1',
+            '2',
+            '4',
+            '3',
+            '5',
+        ]);
+
         const allIds = selectStatusIdsForMode(discovered, { includeClosed: true });
         expect(allIds).toEqual(['1', '2', '4', '3', '5', '6', '7', '8']);
 
