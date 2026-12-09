@@ -188,9 +188,10 @@ describe('Historical scraper filters & statusHistory persistence', () => {
             allIds,
         );
         expect(parsed.searchParams.get('gssQtdRegistros')).toBe('100');
-        expect(parsed.searchParams.get('gssDataGeracaoInicio')).toBe('01/01/2025');
-        expect(parsed.searchParams.get('gssDataGeracaoFim')).toBe('31/12/2026');
+        expect(parsed.searchParams.get('gssSolicitacaoDtGeracao')).toBe('01/01/2025');
+        expect(parsed.searchParams.get('gssSolicitacaoDtGeracaoAte')).toBe('31/12/2026');
         expect(parsed.searchParams.get('gssPareceresVinculados')).toBe('1');
+        expect(parsed.searchParams.get('gssEncaminhado')).toBe('0');
     });
 
     it('appends statusHistory transitions without duplicating identical consecutive states', () => {
@@ -299,6 +300,18 @@ describe('Historical scraper filters & statusHistory persistence', () => {
                 team: 'CTIC - CAMPUS PARACATU',
             }),
         ).toBe(true);
+        expect(
+            matchesCampusTicket({
+                unit: 'CAMPUS PARACATU',
+                team: 'Suporte Infraestrutura Reitoria (Alunos)',
+            }),
+        ).toBe(false);
+        expect(
+            matchesCampusTicket({
+                unit: 'CAMPUS PARACATU',
+                team: 'Suporte a Infraestrutura',
+            }),
+        ).toBe(false);
         expect(
             matchesCampusTicket({
                 unit: 'REITORIA',

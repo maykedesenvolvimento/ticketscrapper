@@ -205,10 +205,17 @@ export function matchesCampusTicket(
     if (!keyword) return true;
     const unitNorm = (ticket.unit ?? '').trim().toUpperCase();
     const teamNorm = (ticket.team ?? '').trim().toUpperCase();
+    if (unitNorm.includes('REITORIA') || teamNorm.includes('REITORIA')) {
+        return false;
+    }
+    // Prioritize the assigned team so tickets forwarded to Reitoria teams are never accepted
+    if (teamNorm) {
+        return teamNorm.includes(keyword);
+    }
     if (unitNorm) {
         return unitNorm.includes(keyword);
     }
-    return teamNorm.includes(keyword);
+    return false;
 }
 
 const CLOSED_STATUS_KEYWORDS = [
@@ -266,7 +273,6 @@ export function buildVirtualIfQueryUrl(
     baseUrl.searchParams.set('gssSolicitacaoId', '');
     baseUrl.searchParams.set('gssSolicitacaoAreaFkId', '-999');
     baseUrl.searchParams.set('gssSolicitacaoEquipeFkId', options.teamId || '-1');
-    baseUrl.searchParams.set('gssSolicitacaoCmUnidadeGerenciamentoFkId', '-1');
     for (const statusId of statusIds) {
         baseUrl.searchParams.append(
             'formGssSolicitacaoGerenciamentoStatus[]',
@@ -274,10 +280,10 @@ export function buildVirtualIfQueryUrl(
         );
     }
     if (options.dateFrom?.trim()) {
-        baseUrl.searchParams.set('gssDataGeracaoInicio', options.dateFrom.trim());
+        baseUrl.searchParams.set('gssSolicitacaoDtGeracao', options.dateFrom.trim());
     }
     if (options.dateTo?.trim()) {
-        baseUrl.searchParams.set('gssDataGeracaoFim', options.dateTo.trim());
+        baseUrl.searchParams.set('gssSolicitacaoDtGeracaoAte', options.dateTo.trim());
     }
     if (options.includePareceres) {
         baseUrl.searchParams.set('gssPareceresVinculados', '1');
@@ -285,7 +291,8 @@ export function buildVirtualIfQueryUrl(
     baseUrl.searchParams.set('gssOrdenacaoTipo', 'status-desc');
     baseUrl.searchParams.set('gssExibicao', 'tabela');
     baseUrl.searchParams.set('gssQtdRegistros', '100');
-    baseUrl.searchParams.set('gssEncaminhado', '');
+    // Crucial: VirtualIF treats gssEncaminhado='' as forwarded tickets (Reitoria teams); '0' restricts to local team queue
+    baseUrl.searchParams.set('gssEncaminhado', '0');
     return baseUrl.toString();
 }
 
@@ -602,14 +609,16 @@ export class ScraperService {
                 `Team ${teamId}: API returned ${qtdRegistrosTotal} ticket(s) across ${qtdPaginasTotal} page(s) (fetching up to ${pageLimit})`,
             );
 
-            const firstBatch = await this.parseTicketsHtml(
-                page,
-                firstPageJson.obj.registros,
-            );
             pagesFetched += 1;
-            for (const t of firstBatch) {
-                if (t.id && matchesCampusTicket(t, campusKeyword)) {
-                    ticketsById.set(t.id, t);
+            if (qtdRegistrosTotal > 0 && firstPageJson.obj.registros?.trim()) {
+                const firstBatch = await this.parseTicketsHtml(
+                    page,
+                    firstPageJson.obj.registros,
+                );
+                for (const t of firstBatch) {
+                    if (t.id && matchesCampusTicket(t, campusKeyword)) {
+                        ticketsById.set(t.id, t);
+                    }
                 }
             }
 
@@ -655,7 +664,7 @@ export class ScraperService {
         tickets: RawTicket[],
     ): Promise<void> {
         const endpointBase = new URL(COMMENTS_API_ENDPOINT, ticketsUrl).toString();
-        const batchSize = 8;
+        const batchSize = 12;
         let withComments = 0;
 
         this.logger.log(
@@ -758,7 +767,7 @@ export class ScraperService {
             return res.json();
         }, targetUrl) as VirtualIfApiResponse;
 
-        if (json.status !== 'ok' || !json.obj?.registros) {
+        if (json.status !== 'ok' || typeof json.obj?.registros !== 'string') {
             throw new Error(`Unexpected API response on page ${pagina}: ${JSON.stringify(json).slice(0, 200)}`);
         }
         return json;
