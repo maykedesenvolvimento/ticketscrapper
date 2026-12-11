@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Setor de TIC — Campus Paracatu (IFTM)</title>
+    <title>Setor de TIC — IFTM Campus Paracatu</title>
     <style>
         *, *::before, *::after {
             box-sizing: border-box;
@@ -13,253 +13,387 @@
         }
 
         :root {
-            --bg: #0b0d14;
-            --surface: #13162a;
-            --surface2: #1b1f36;
-            --border: #252a45;
-            --text: #e2e8f0;
-            --muted: #8b96b8;
-            --accent: #6366f1;
-            --green: #22c55e;
+            --bg: #111315;
+            --surface: #181b1e;
+            --surface-2: #202428;
+            --border: #2b3036;
+            --border-strong: #394149;
+            --hairline: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            --text: #f1f3f5;
+            --text-secondary: #c5ccd4;
+            --muted: #939da8;
+            --accent: #2f9e41;
+            --accent-hover: #288838;
+            --accent-fg: #58c969;
+            --accent-subtle: rgba(47, 158, 65, 0.14);
+            --accent-border: rgba(47, 158, 65, 0.38);
+            --warn-fg: #e8b349;
+            --warn-bg: rgba(227, 160, 36, 0.12);
+            --warn-border: rgba(227, 160, 36, 0.36);
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
         }
 
         body {
             min-height: 100vh;
-            background:
-                radial-gradient(circle at 15% 15%, rgba(99, 102, 241, .2), transparent 42%),
-                radial-gradient(circle at 85% 85%, rgba(59, 130, 246, .16), transparent 45%),
-                var(--bg);
+            background: var(--bg);
             color: var(--text);
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: var(--font-sans);
+            font-size: 16px;
+            line-height: 1.5;
             display: flex;
             flex-direction: column;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a:focus-visible,
+        button:focus-visible {
+            outline: 2px solid var(--accent-fg);
+            outline-offset: 2px;
         }
 
         header {
-            padding: 1rem 1.75rem;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+        }
+
+        .header-inner {
+            max-width: 960px;
+            margin: 0 auto;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem;
-            border-bottom: 1px solid rgba(37, 42, 69, .7);
-            background: rgba(19, 22, 42, .65);
-            backdrop-filter: blur(8px);
+            gap: 16px;
+            flex-wrap: wrap;
         }
 
-        .brand-mini {
+        .brand {
             display: flex;
             align-items: center;
-            gap: .65rem;
-            font-weight: 800;
-            font-size: .95rem;
-            letter-spacing: -.01em;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text);
         }
 
-        .brand-mini .badge-iftm {
-            padding: .2rem .55rem;
-            border-radius: .4rem;
-            background: rgba(34, 197, 94, .16);
-            border: 1px solid rgba(34, 197, 94, .45);
-            color: #86efac;
-            font-size: .72rem;
-            font-weight: 800;
-            letter-spacing: .04em;
+        .brand-text {
+            display: flex;
+            flex-direction: column;
+            gap: 2px;
+        }
+
+        .brand-name {
+            font-size: 15px;
+            font-weight: 600;
+            line-height: 1.2;
+            color: var(--text);
+        }
+
+        .brand-unit {
+            font-size: 12px;
+            font-weight: 400;
+            color: var(--muted);
+            line-height: 1.2;
         }
 
         .top-actions {
             display: flex;
             align-items: center;
-            gap: .6rem;
+            gap: 8px;
             flex-wrap: wrap;
+        }
+
+        .user-label {
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--muted);
+            padding-right: 4px;
         }
 
         .btn {
             display: inline-flex;
             align-items: center;
-            gap: .4rem;
-            padding: .45rem .85rem;
-            border-radius: .5rem;
+            justify-content: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: var(--radius-md);
             border: 1px solid var(--border);
-            background: var(--surface2);
+            background: var(--surface-2);
             color: var(--text);
-            font-size: .8rem;
-            font-weight: 700;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
+            line-height: 1.25;
             text-decoration: none;
             cursor: pointer;
-            transition: border-color .15s, transform .15s, background .15s;
+            transition: background 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
         }
 
         .btn:hover {
-            border-color: var(--accent);
-            transform: translateY(-1px);
+            background: #272c31;
+            border-color: var(--border-strong);
         }
 
         .btn.primary {
             background: var(--accent);
             border-color: var(--accent);
-            color: #fff;
+            color: #ffffff;
+        }
+
+        .btn.primary:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .btn.ghost {
+            background: transparent;
+            border-color: var(--border);
+            color: var(--text-secondary);
+        }
+
+        .btn.ghost:hover {
+            background: var(--surface-2);
+            color: var(--text);
+        }
+
+        .btn svg,
+        .link-cta svg,
+        .user-label svg {
+            flex-shrink: 0;
         }
 
         main {
             flex: 1;
             width: 100%;
-            max-width: 1040px;
+            max-width: 960px;
             margin: 0 auto;
-            padding: 3.2rem 1.5rem 2.5rem;
+            padding: 48px 24px 48px;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            justify-content: center;
-            gap: 2.4rem;
+            gap: 40px;
         }
 
         .hero {
-            text-align: center;
-            max-width: 680px;
             display: flex;
             flex-direction: column;
-            align-items: center;
-            gap: .85rem;
+            align-items: flex-start;
+            gap: 16px;
+            max-width: 68ch;
         }
 
-        .hero-pill {
+        .hero-kicker {
             display: inline-flex;
             align-items: center;
-            gap: .45rem;
-            padding: .3rem .85rem;
-            border-radius: 99px;
-            background: rgba(99, 102, 241, .16);
-            border: 1px solid rgba(99, 102, 241, .45);
-            color: #c7d2fe;
-            font-size: .78rem;
-            font-weight: 700;
-            letter-spacing: .04em;
-            text-transform: uppercase;
+            gap: 8px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--accent-fg);
+        }
+
+        .hero-kicker-dot {
+            width: 6px;
+            height: 6px;
+            border-radius: 50%;
+            background: var(--accent);
         }
 
         .hero h1 {
-            font-size: clamp(2rem, 4.2vw, 3rem);
-            font-weight: 900;
-            letter-spacing: -.03em;
-            line-height: 1.1;
-        }
-
-        .hero h1 span {
-            background: linear-gradient(135deg, #818cf8, #38bdf8);
-            -webkit-background-clip: text;
-            background-clip: text;
-            color: transparent;
+            font-size: clamp(26px, 3.6vw, 36px);
+            font-weight: 600;
+            letter-spacing: -0.02em;
+            line-height: 1.18;
+            color: var(--text);
         }
 
         .hero p {
-            font-size: 1rem;
+            font-size: 15px;
+            font-weight: 400;
             color: var(--muted);
-            line-height: 1.55;
+            line-height: 1.6;
+            max-width: 60ch;
+        }
+
+        .quick-ctas {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-wrap: wrap;
+            margin-top: 4px;
+        }
+
+        .section-block {
+            display: flex;
+            flex-direction: column;
+            gap: 16px;
+            padding-top: 24px;
+            border-top: 1px solid var(--border);
+        }
+
+        .section-head {
+            display: flex;
+            align-items: baseline;
+            justify-content: space-between;
+            gap: 12px;
+            flex-wrap: wrap;
+        }
+
+        .section-head h2 {
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .section-head span {
+            font-size: 13px;
+            color: var(--muted);
         }
 
         .links-grid {
             width: 100%;
             display: grid;
-            grid-template-columns: repeat(auto-fit, minmax(290px, 1fr));
-            gap: 1.15rem;
+            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 16px;
         }
 
         .link-card {
-            position: relative;
             display: flex;
             flex-direction: column;
-            gap: .85rem;
-            padding: 1.65rem 1.5rem;
-            border-radius: 1rem;
-            background: rgba(19, 22, 42, .88);
+            gap: 12px;
+            padding: 20px;
+            border-radius: var(--radius-md);
+            background: var(--surface);
             border: 1px solid var(--border);
-            border-top: 4px solid var(--card-accent, var(--accent));
+            box-shadow: var(--hairline);
             text-decoration: none;
             color: var(--text);
-            transition: transform .18s ease, box-shadow .18s ease, border-color .18s ease;
-            overflow: hidden;
+            transition: background 160ms ease-out, border-color 160ms ease-out;
         }
 
         .link-card:hover {
-            transform: translateY(-4px);
-            border-color: var(--card-accent, var(--accent));
-            box-shadow: 0 18px 40px rgba(0, 0, 0, .45);
+            background: var(--surface-2);
+            border-color: var(--accent-border);
         }
 
         .link-card-top {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: .75rem;
+            gap: 12px;
         }
 
         .link-icon {
-            width: 3.1rem;
-            height: 3.1rem;
-            border-radius: .75rem;
-            display: flex;
+            width: 36px;
+            height: 36px;
+            border-radius: var(--radius-sm);
+            display: inline-flex;
             align-items: center;
             justify-content: center;
-            font-size: 1.6rem;
-            background: rgba(255, 255, 255, .06);
-            border: 1px solid rgba(255, 255, 255, .1);
+            background: var(--surface-2);
+            border: 1px solid var(--border);
+            color: var(--accent-fg);
+            flex-shrink: 0;
+        }
+
+        .link-card:hover .link-icon {
+            background: var(--accent-subtle);
+            border-color: var(--accent-border);
         }
 
         .vis-badge {
-            font-size: .68rem;
-            font-weight: 800;
-            padding: .18rem .55rem;
-            border-radius: 99px;
-            text-transform: uppercase;
-            letter-spacing: .05em;
-            background: rgba(245, 158, 11, .16);
-            color: #fde68a;
-            border: 1px solid rgba(245, 158, 11, .45);
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            font-size: 12px;
+            font-weight: 500;
+            padding: 2px 8px;
+            border-radius: var(--radius-sm);
+            background: var(--warn-bg);
+            color: var(--warn-fg);
+            border: 1px solid var(--warn-border);
         }
 
         .link-title {
-            font-size: 1.3rem;
-            font-weight: 800;
-            letter-spacing: -.015em;
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+            line-height: 1.3;
         }
 
         .link-desc {
-            font-size: .9rem;
+            font-size: 14px;
             color: var(--muted);
             line-height: 1.5;
             flex: 1;
         }
 
         .link-cta {
-            margin-top: .35rem;
+            margin-top: 4px;
             display: inline-flex;
             align-items: center;
-            gap: .4rem;
-            font-size: .84rem;
-            font-weight: 800;
-            color: #c7d2fe;
+            gap: 6px;
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--accent-fg);
         }
 
         footer {
-            padding: 1.15rem 1.75rem;
-            border-top: 1px solid rgba(37, 42, 69, .6);
+            border-top: 1px solid var(--border);
+            padding: 16px 24px;
+            background: var(--surface);
+        }
+
+        .footer-inner {
+            max-width: 960px;
+            margin: 0 auto;
             display: flex;
             align-items: center;
             justify-content: space-between;
             flex-wrap: wrap;
-            gap: .75rem;
-            font-size: .78rem;
+            gap: 12px;
+            font-size: 13px;
             color: var(--muted);
         }
 
         footer a {
-            color: #a5b4fc;
+            color: var(--text-secondary);
             text-decoration: none;
-            font-weight: 700;
+            font-weight: 500;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            transition: color 160ms ease-out;
         }
 
         footer a:hover {
-            text-decoration: underline;
+            color: var(--accent-fg);
+        }
+
+        @media (max-width: 640px) {
+            header, footer {
+                padding-left: 16px;
+                padding-right: 16px;
+            }
+            main {
+                padding: 32px 16px 40px;
+                gap: 32px;
+            }
+            .quick-ctas {
+                width: 100%;
+            }
+            .quick-ctas .btn {
+                flex: 1 1 auto;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
+            }
         }
     </style>
 </head>
@@ -276,34 +410,77 @@
     </script>
 
     <header>
-        <div class="brand-mini">
-            <span>🏛️</span>
-            <span>Setor de TIC — Campus Paracatu</span>
-            <span class="badge-iftm">IFTM</span>
-        </div>
-        <div class="top-actions" id="top-actions">
-            <a class="btn primary" href="/admin.html">🔐 Painel TI</a>
+        <div class="header-inner">
+            <a class="brand" href="/">
+                <svg width="20" height="26" viewBox="0 0 20 26" fill="none" aria-hidden="true">
+                    <circle cx="2.5" cy="2.5" r="2.5" fill="#cf2e2e" />
+                    <rect x="7.5" y="0" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="15" y="0" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="0" y="7" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="7.5" y="7" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="0" y="14" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="7.5" y="14" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="15" y="14" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="0" y="21" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="7.5" y="21" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                </svg>
+                <div class="brand-text">
+                    <span class="brand-name">Setor de TIC</span>
+                    <span class="brand-unit">IFTM Campus Paracatu</span>
+                </div>
+            </a>
+            <div class="top-actions" id="top-actions">
+                <a class="btn ghost" href="/admin.html">
+                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                    Painel TI
+                </a>
+            </div>
         </div>
     </header>
 
     <main>
         <section class="hero">
-            <div class="hero-pill">⚡ Central de Serviços &amp; Conhecimento</div>
-            <h1>Setor de <span>TIC</span> — Campus Paracatu</h1>
+            <div class="hero-kicker">
+                <span class="hero-kicker-dot" aria-hidden="true"></span>
+                <span>Coordenação de Tecnologia da Informação e Comunicação</span>
+            </div>
+            <h1>Suporte, chamados e base de conhecimento</h1>
             <p>
-                Bem-vindo ao portal da Coordenação de Tecnologia da Informação e Comunicação do IFTM Campus Paracatu.
-                Escolha abaixo o ambiente que deseja acessar.
+                Acompanhe a fila de atendimento em tempo real, consulte procedimentos técnicos na Wiki ou abra um chamado no VirtualIF.
             </p>
+            <div class="quick-ctas">
+                <a class="btn primary" id="cta-virtualif" href="https://virtualif.iftm.edu.br/VRTL/" target="_blank" rel="noopener noreferrer">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14" /><path d="M5 12h14" /></svg>
+                    Abrir chamado no VirtualIF
+                </a>
+                <a class="btn" href="/tv.html">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8" /><path d="M12 17v4" /></svg>
+                    Consultar chamados (TV)
+                </a>
+                <a class="btn" href="/wiki.html">
+                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" /></svg>
+                    Acessar Wiki da TI
+                </a>
+            </div>
         </section>
 
-        <section class="links-grid" id="links-grid"></section>
+        <section class="section-block" aria-labelledby="links-heading">
+            <div class="section-head">
+                <h2 id="links-heading">Ambientes e atalhos</h2>
+                <span>Acesso rápido aos serviços do setor</span>
+            </div>
+            <div class="links-grid" id="links-grid"></div>
+        </section>
     </main>
 
     <footer>
-        <span>CTIC Paracatu • Instituto Federal do Triângulo Mineiro</span>
-        <span>
-            <a href="/admin.html">⚙️ Gerenciar links e cofre da TI</a>
-        </span>
+        <div class="footer-inner">
+            <span>CTIC Paracatu · Instituto Federal do Triângulo Mineiro</span>
+            <a href="/admin.html">
+                <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3" /><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.6.85 1 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1Z" /></svg>
+                Gerenciar links e cofre da TI
+            </a>
+        </div>
     </footer>
 
     <script src="/config.js"></script>
@@ -315,27 +492,52 @@
             CFG.apiBaseUrl ||
             ''
         ).replace(/\/+$/, '');
+        const VIRTUALIF_URL = CFG.virtualifTicketsUrl || 'https://virtualif.iftm.edu.br/VRTL/';
+
+        const ctaVirtualif = document.getElementById('cta-virtualif');
+        if (ctaVirtualif) ctaVirtualif.href = VIRTUALIF_URL;
+
+        const ICONS = {
+            monitor: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8" /><path d="M12 17v4" /></svg>',
+            book: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" /></svg>',
+            shield: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10Z" /></svg>',
+            globe: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10" /><path d="M2 12h20" /><path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10Z" /></svg>',
+            ticket: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z" /><path d="M13 5v2" /><path d="M13 17v2" /><path d="M13 11v2" /></svg>',
+            link: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" /><path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" /></svg>',
+            lock: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>',
+            arrow: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /><path d="m12 5 7 7-7 7" /></svg>',
+            external: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>',
+            user: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>',
+            sliders: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" /><line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" /><line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" /><line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" /></svg>',
+        };
 
         const FALLBACK_LINKS = [
             {
                 id: 'link-tv',
-                title: 'Chamados para TV',
-                description: 'Painel em tempo real de chamados abertos, semáforo de SLA, métricas e QR Code rápido.',
+                title: 'Painel de chamados (TV)',
+                description: 'Fila em tempo real de chamados abertos, acompanhamento de SLA, métricas da equipe e QR Code por atendimento.',
                 url: '/tv.html',
-                icon: '📺',
-                color: '#3b82f6',
+                icon: 'monitor',
                 visibility: 'PUBLIC',
                 openInNewTab: false,
             },
             {
                 id: 'link-wiki',
                 title: 'Wiki da TI',
-                description: 'Base de conhecimento pública, soluções de chamados e área restrita para equipe da TI.',
+                description: 'Base de conhecimento pública, soluções documentadas de chamados e área restrita para equipe da CTIC.',
                 url: '/wiki.html',
-                icon: '📚',
-                color: '#6366f1',
+                icon: 'book',
                 visibility: 'PUBLIC',
                 openInNewTab: false,
+            },
+            {
+                id: 'link-virtualif',
+                title: 'VirtualIF — Abertura de chamados',
+                description: 'Portal institucional para abertura e acompanhamento oficial de solicitações junto ao setor de TIC.',
+                url: VIRTUALIF_URL,
+                icon: 'ticket',
+                visibility: 'PUBLIC',
+                openInNewTab: true,
             },
         ];
 
@@ -343,20 +545,35 @@
             String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
+        function resolveLinkIcon(item) {
+            const url = String(item.url || '').toLowerCase();
+            const id = String(item.id || '').toLowerCase();
+            const raw = String(item.icon || '').trim().toLowerCase();
+            if (ICONS[raw]) return ICONS[raw];
+            if (url.includes('/tv') || id.includes('tv')) return ICONS.monitor;
+            if (url.includes('/wiki') || id.includes('wiki')) return ICONS.book;
+            if (url.includes('/admin') || item.visibility === 'INTERNAL') return ICONS.shield;
+            if (url.includes('virtualif')) return ICONS.ticket;
+            if (url.startsWith('http')) return ICONS.globe;
+            return ICONS.link;
+        }
+
         function renderLinks(links) {
             const grid = document.getElementById('links-grid');
             grid.innerHTML = links.map((item) => {
-                const targetAttr = item.openInNewTab ? ' target="_blank" rel="noopener noreferrer"' : '';
-                const accent = item.color || '#6366f1';
+                const isExternal = Boolean(item.openInNewTab);
+                const targetAttr = isExternal ? ' target="_blank" rel="noopener noreferrer"' : '';
+                const ctaLabel = isExternal ? 'Abrir em nova aba' : 'Acessar ambiente';
+                const ctaIcon = isExternal ? ICONS.external : ICONS.arrow;
                 return `
-                <a class="link-card" href="${esc(item.url)}" style="--card-accent:${esc(accent)}"${targetAttr}>
+                <a class="link-card" href="${esc(item.url)}"${targetAttr}>
                     <div class="link-card-top">
-                        <div class="link-icon">${esc(item.icon || '🔗')}</div>
-                        ${item.visibility === 'INTERNAL' ? '<span class="vis-badge">🔒 Restrito TI</span>' : ''}
+                        <div class="link-icon">${resolveLinkIcon(item)}</div>
+                        ${item.visibility === 'INTERNAL' ? `<span class="vis-badge">${ICONS.lock} Restrito TI</span>` : ''}
                     </div>
                     <div class="link-title">${esc(item.title)}</div>
                     <div class="link-desc">${esc(item.description || 'Acessar recurso do setor de TIC')}</div>
-                    <div class="link-cta">Acessar agora →</div>
+                    <div class="link-cta">${ctaLabel} ${ctaIcon}</div>
                 </a>`;
             }).join('');
         }
@@ -371,9 +588,9 @@
             const actions = document.getElementById('top-actions');
             if (token && user) {
                 actions.innerHTML = `
-                    <span style="font-size:.8rem;color:var(--muted)">👤 ${esc(user.name)}</span>
-                    <a class="btn primary" href="/admin.html">⚙️ Painel TI</a>
-                    <button type="button" class="btn" id="btn-logout">Sair</button>
+                    <span class="user-label">${ICONS.user} ${esc(user.name)}</span>
+                    <a class="btn" href="/admin.html">${ICONS.sliders} Painel TI</a>
+                    <button type="button" class="btn ghost" id="btn-logout">Sair</button>
                 `;
                 document.getElementById('btn-logout').onclick = () => {
                     localStorage.removeItem('cticptu_token');
@@ -382,7 +599,7 @@
                     loadLinks();
                 };
             } else {
-                actions.innerHTML = `<a class="btn primary" href="/admin.html">🔐 Painel TI</a>`;
+                actions.innerHTML = `<a class="btn ghost" href="/admin.html">${ICONS.lock} Painel TI</a>`;
             }
         }
 

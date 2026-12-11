@@ -4,7 +4,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Painel TI — Setor de TIC (Campus Paracatu)</title>
+    <title>Painel TI — Setor de TIC (IFTM Campus Paracatu)</title>
     <style>
         *, *::before, *::after {
             box-sizing: border-box;
@@ -13,106 +13,197 @@
         }
 
         :root {
-            --bg: #0b0d14;
-            --surface: #13162a;
-            --surface2: #1b1f36;
-            --border: #252a45;
-            --text: #e2e8f0;
-            --muted: #8b96b8;
-            --accent: #6366f1;
-            --green: #22c55e;
-            --amber: #f59e0b;
-            --red: #ef4444;
+            --bg: #111315;
+            --surface: #181b1e;
+            --surface-2: #202428;
+            --surface-3: #272c31;
+            --border: #2b3036;
+            --border-strong: #394149;
+            --hairline: inset 0 1px 0 rgba(255, 255, 255, 0.06);
+            --text: #f1f3f5;
+            --text-secondary: #c5ccd4;
+            --muted: #939da8;
+            --accent: #2f9e41;
+            --accent-hover: #288838;
+            --accent-fg: #58c969;
+            --accent-subtle: rgba(47, 158, 65, 0.14);
+            --accent-border: rgba(47, 158, 65, 0.38);
+            --warn-fg: #e8b349;
+            --warn-bg: rgba(227, 160, 36, 0.12);
+            --warn-border: rgba(227, 160, 36, 0.38);
+            --crit-fg: #f4a3a3;
+            --crit-bg: rgba(224, 82, 82, 0.14);
+            --crit-border: rgba(224, 82, 82, 0.42);
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
 
         body {
             min-height: 100vh;
             background: var(--bg);
             color: var(--text);
-            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            font-family: var(--font-sans);
+            font-size: 15px;
             line-height: 1.5;
+            -webkit-font-smoothing: antialiased;
+        }
+
+        a:focus-visible,
+        button:focus-visible,
+        input:focus-visible,
+        select:focus-visible,
+        textarea:focus-visible {
+            outline: 2px solid var(--accent-fg);
+            outline-offset: 2px;
         }
 
         header {
             background: var(--surface);
-            border-bottom: 2px solid var(--border);
-            padding: .85rem 1.5rem;
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+        }
+
+        .header-inner {
+            max-width: 1120px;
+            margin: 0 auto;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: 1rem;
+            gap: 16px;
             flex-wrap: wrap;
         }
 
         .brand {
             display: flex;
             align-items: center;
-            gap: .75rem;
+            gap: 12px;
+            text-decoration: none;
+            color: var(--text);
         }
 
-        .brand-icon {
-            width: 2.3rem;
-            height: 2.3rem;
-            border-radius: .55rem;
-            background: var(--accent);
+        .brand h1 {
+            font-size: 18px;
+            font-weight: 600;
+            line-height: 1.2;
+        }
+
+        .brand p {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .hd-actions {
             display: flex;
+            gap: 8px;
+            flex-wrap: wrap;
             align-items: center;
-            justify-content: center;
-            font-size: 1.2rem;
         }
-
-        .brand h1 { font-size: 1.2rem; font-weight: 800; }
-        .brand p { font-size: .76rem; color: var(--muted); }
 
         .btn {
             display: inline-flex;
             align-items: center;
-            gap: .4rem;
-            padding: .46rem .85rem;
-            border-radius: .5rem;
+            justify-content: center;
+            gap: 6px;
+            padding: 8px 12px;
+            border-radius: var(--radius-md);
             border: 1px solid var(--border);
-            background: var(--surface2);
+            background: var(--surface-2);
             color: var(--text);
-            font-size: .82rem;
-            font-weight: 700;
+            font-family: inherit;
+            font-size: 13px;
+            font-weight: 500;
+            line-height: 1.25;
             text-decoration: none;
             cursor: pointer;
+            transition: background 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
         }
 
-        .btn:hover { border-color: var(--accent); }
-        .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
-        .btn.green { background: rgba(34, 197, 94, .18); border-color: rgba(34, 197, 94, .5); color: #86efac; }
-        .btn.danger { background: rgba(239, 68, 68, .16); border-color: rgba(239, 68, 68, .45); color: #fca5a5; }
+        .btn:hover {
+            background: var(--surface-3);
+            border-color: var(--border-strong);
+        }
+
+        .btn:disabled {
+            opacity: 0.45;
+            cursor: not-allowed;
+        }
+
+        .btn.primary {
+            background: var(--accent);
+            border-color: var(--accent);
+            color: #ffffff;
+        }
+
+        .btn.primary:hover {
+            background: var(--accent-hover);
+            border-color: var(--accent-hover);
+        }
+
+        .btn.danger {
+            background: var(--crit-bg);
+            border-color: var(--crit-border);
+            color: var(--crit-fg);
+        }
+
+        .btn.danger:hover {
+            background: rgba(224, 82, 82, 0.22);
+        }
+
+        .btn.sm {
+            padding: 4px 8px;
+            font-size: 12px;
+            border-radius: var(--radius-sm);
+        }
+
+        .btn svg {
+            flex-shrink: 0;
+        }
 
         main {
             max-width: 1120px;
             margin: 0 auto;
-            padding: 1.5rem 1.25rem 3rem;
+            padding: 24px 24px 48px;
         }
 
         .login-wrap {
             max-width: 420px;
-            margin: 4rem auto;
+            margin: 56px auto;
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: .9rem;
-            padding: 1.75rem;
+            border-radius: var(--radius-lg);
+            box-shadow: var(--hairline);
+            padding: 28px;
             display: flex;
             flex-direction: column;
-            gap: 1rem;
+            gap: 20px;
+        }
+
+        .login-wrap h2 {
+            font-size: 20px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .login-wrap p {
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 4px;
+            line-height: 1.5;
         }
 
         .field {
             display: flex;
             flex-direction: column;
-            gap: .28rem;
+            gap: 4px;
         }
 
         .field label {
-            font-size: .74rem;
-            font-weight: 700;
-            text-transform: uppercase;
-            letter-spacing: .05em;
+            font-size: 13px;
+            font-weight: 500;
             color: var(--muted);
         }
 
@@ -121,126 +212,278 @@
             background: var(--bg);
             color: var(--text);
             border: 1px solid var(--border);
-            border-radius: .45rem;
-            padding: .55rem .72rem;
+            border-radius: var(--radius-sm);
+            padding: 8px 12px;
             font-family: inherit;
-            font-size: .86rem;
+            font-size: 14px;
+        }
+
+        .session-bar {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 16px;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--muted);
+        }
+
+        .session-bar strong {
+            font-weight: 500;
+            color: var(--text);
         }
 
         .tabs {
             display: flex;
-            gap: .5rem;
+            gap: 8px;
             flex-wrap: wrap;
-            margin-bottom: 1.2rem;
+            margin-bottom: 20px;
             border-bottom: 1px solid var(--border);
-            padding-bottom: .75rem;
+            padding-bottom: 12px;
         }
 
         .tab-btn {
-            padding: .5rem .95rem;
-            border-radius: .55rem;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            padding: 8px 14px;
+            border-radius: var(--radius-md);
             border: 1px solid var(--border);
             background: var(--surface);
             color: var(--muted);
-            font-size: .84rem;
-            font-weight: 700;
+            font-family: inherit;
+            font-size: 14px;
+            font-weight: 500;
             cursor: pointer;
+            transition: background 160ms ease-out, border-color 160ms ease-out, color 160ms ease-out;
+        }
+
+        .tab-btn:hover {
+            background: var(--surface-2);
+            color: var(--text);
         }
 
         .tab-btn.active {
             background: var(--accent);
             border-color: var(--accent);
-            color: #fff;
+            color: #ffffff;
         }
 
         .panel {
             background: var(--surface);
             border: 1px solid var(--border);
-            border-radius: .8rem;
-            padding: 1.15rem;
+            border-radius: var(--radius-md);
+            box-shadow: var(--hairline);
+            padding: 20px;
             display: flex;
             flex-direction: column;
-            gap: 1rem;
+            gap: 16px;
         }
 
         .panel-head {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: .75rem;
+            gap: 12px;
             flex-wrap: wrap;
+            padding-bottom: 12px;
+            border-bottom: 1px solid var(--border);
         }
 
-        .link-editor-row {
+        .panel-head h2 {
+            font-size: 16px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .panel-head p {
+            font-size: 13px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .panel-head strong {
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .editor-block {
             background: var(--bg);
             border: 1px solid var(--border);
-            border-radius: .65rem;
-            padding: .85rem;
+            border-radius: var(--radius-md);
+            padding: 16px;
             display: flex;
             flex-direction: column;
-            gap: .65rem;
+            gap: 12px;
         }
 
-        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: .65rem; }
-        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: .65rem; }
-        .grid-4 { display: grid; grid-template-columns: 76px 1fr 1fr 120px; gap: .65rem; }
+        .editor-heading {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+        }
+
+        .secrets-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .secrets-label {
+            font-size: 13px;
+            font-weight: 500;
+            color: var(--warn-fg);
+        }
+
+        .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+        .grid-3 { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 12px; }
+        .grid-4 { display: grid; grid-template-columns: 110px 1fr 1fr 100px; gap: 12px; }
 
         .row-actions {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: .5rem;
+            gap: 8px;
             flex-wrap: wrap;
+            padding-top: 8px;
+            border-top: 1px solid var(--border);
+        }
+
+        .check-inline {
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 13px;
+            color: var(--muted);
+            cursor: pointer;
+        }
+
+        .check-inline input {
+            width: auto;
+            accent-color: var(--accent);
         }
 
         .feedback {
-            padding: .65rem .9rem;
-            border-radius: .55rem;
-            font-size: .84rem;
-            font-weight: 700;
+            padding: 12px 16px;
+            border-radius: var(--radius-md);
+            font-size: 14px;
+            font-weight: 500;
             display: none;
-            margin-bottom: 1rem;
+            margin-bottom: 16px;
         }
 
         .feedback.ok {
             display: block;
-            background: rgba(34, 197, 94, .14);
-            border: 1px solid rgba(34, 197, 94, .45);
-            color: #86efac;
+            background: var(--accent-subtle);
+            border: 1px solid var(--accent-border);
+            color: var(--accent-fg);
         }
 
         .feedback.err {
             display: block;
-            background: rgba(239, 68, 68, .16);
-            border: 1px solid rgba(239, 68, 68, .45);
-            color: #fca5a5;
+            background: var(--crit-bg);
+            border: 1px solid var(--crit-border);
+            color: var(--crit-fg);
+        }
+
+        .list-stack {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
         }
 
         .doc-item {
             background: var(--bg);
             border: 1px solid var(--border);
-            border-left: 4px solid var(--accent);
-            border-radius: .65rem;
-            padding: .85rem 1rem;
+            border-left: 3px solid var(--accent);
+            border-radius: var(--radius-md);
+            padding: 12px 16px;
             display: flex;
             align-items: center;
             justify-content: space-between;
-            gap: .75rem;
+            gap: 12px;
             flex-wrap: wrap;
         }
 
-        .doc-item.internal { border-left-color: var(--amber); }
+        .doc-item.internal {
+            border-left-color: var(--warn-fg);
+        }
+
+        .doc-item-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--text);
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            flex-wrap: wrap;
+        }
+
+        .doc-item-meta {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 2px;
+            font-variant-numeric: tabular-nums;
+        }
+
+        .vis-tag {
+            font-size: 11px;
+            font-weight: 500;
+            padding: 2px 6px;
+            border-radius: 4px;
+            border: 1px solid var(--border);
+            background: var(--surface-2);
+            color: var(--text-secondary);
+        }
+
+        .vis-tag.internal {
+            color: var(--warn-fg);
+            background: var(--warn-bg);
+            border-color: var(--warn-border);
+        }
+
+        .vis-tag.public {
+            color: var(--accent-fg);
+            background: var(--accent-subtle);
+            border-color: var(--accent-border);
+        }
+
+        .role-tag {
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 500;
+            color: var(--accent-fg);
+            margin-top: 2px;
+        }
 
         .secret-editor-row {
             display: grid;
             grid-template-columns: 1fr 1fr 1fr auto;
-            gap: .5rem;
+            gap: 8px;
             align-items: center;
         }
 
         @media (max-width: 760px) {
-            .grid-2, .grid-3, .grid-4, .secret-editor-row {
+            header {
+                padding: 12px 16px;
+            }
+            main {
+                padding: 16px 16px 40px;
+            }
+            .grid-2,
+            .grid-3,
+            .grid-4,
+            .secret-editor-row {
                 grid-template-columns: 1fr;
+            }
+        }
+
+        @media (prefers-reduced-motion: reduce) {
+            *, *::before, *::after {
+                transition-duration: 0.01ms !important;
+                animation-duration: 0.01ms !important;
             }
         }
     </style>
@@ -248,18 +491,40 @@
 
 <body>
     <header>
-        <div class="brand">
-            <div class="brand-icon">⚙️</div>
-            <div>
-                <h1>Painel da TI — CTIC Paracatu</h1>
-                <p>Gestão dos links do portal, cofre interno da Wiki (senhas/switches) e usuários</p>
+        <div class="header-inner">
+            <a class="brand" href="/">
+                <svg width="20" height="26" viewBox="0 0 20 26" fill="none" aria-hidden="true">
+                    <circle cx="2.5" cy="2.5" r="2.5" fill="#cf2e2e" />
+                    <rect x="7.5" y="0" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="15" y="0" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="0" y="7" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="7.5" y="7" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="0" y="14" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="7.5" y="14" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="15" y="14" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="0" y="21" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                    <rect x="7.5" y="21" width="5" height="5" rx="1.2" fill="#2f9e41" />
+                </svg>
+                <div>
+                    <h1>Painel da TI — CTIC Paracatu</h1>
+                    <p>Gestão de links do portal, cofre interno da Wiki e equipe · IFTM</p>
+                </div>
+            </a>
+            <div class="hd-actions">
+                <a class="btn" href="/">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m3 9 9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z" /><polyline points="9 22 9 12 15 12 15 22" /></svg>
+                    Início
+                </a>
+                <a class="btn" href="/tv.html">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2" y="3" width="20" height="14" rx="2" /><path d="M8 21h8" /><path d="M12 17v4" /></svg>
+                    Painel TV
+                </a>
+                <a class="btn" href="/wiki.html">
+                    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" /></svg>
+                    Wiki
+                </a>
+                <button type="button" class="btn danger" id="btn-logout" style="display:none;">Sair</button>
             </div>
-        </div>
-        <div style="display:flex;gap:.5rem;flex-wrap:wrap;align-items:center;">
-            <a class="btn" href="/">🏠 Boas-Vindas</a>
-            <a class="btn" href="/tv.html">📺 Painel TV</a>
-            <a class="btn" href="/wiki.html">📚 Wiki</a>
-            <button type="button" class="btn danger" id="btn-logout" style="display:none;">Sair</button>
         </div>
     </header>
 
@@ -269,69 +534,69 @@
         <!-- LOGIN VIEW -->
         <section class="login-wrap" id="login-view">
             <div>
-                <h2 style="font-size:1.3rem;font-weight:800;">🔐 Login da Equipe TIC</h2>
-                <p style="font-size:.82rem;color:var(--muted);margin-top:.25rem;">
-                    Entre para editar os botões da página inicial, gerenciar senhas de switches/docs restritos na Wiki e cadastrar colegas da TI.
+                <h2>Login da equipe TIC</h2>
+                <p>
+                    Acesse para editar os atalhos da página inicial, gerenciar documentos restritos e senhas na Wiki e administrar contas da equipe.
                 </p>
             </div>
-            <form id="login-form" style="display:flex;flex-direction:column;gap:.85rem;">
+            <form id="login-form" style="display:flex;flex-direction:column;gap:14px;">
                 <div class="field">
-                    <label for="login-email">E-mail</label>
-                    <input type="email" id="login-email" required placeholder="mayke@agidevsolucoes.com.br" />
+                    <label for="login-email">Usuário AD ou e-mail institucional</label>
+                    <input type="text" id="login-email" required placeholder="usuario ou usuario@iftm.edu.br" />
                 </div>
                 <div class="field">
                     <label for="login-password">Senha</label>
                     <input type="password" id="login-password" required placeholder="••••••••" />
                 </div>
-                <button type="submit" class="btn primary" style="justify-content:center;" id="login-btn">Entrar no Painel</button>
+                <button type="submit" class="btn primary" id="login-btn">Entrar no painel</button>
             </form>
         </section>
 
         <!-- ADMIN CONSOLE -->
         <section id="admin-view" style="display:none;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:.85rem;flex-wrap:wrap;gap:.5rem;">
-                <div style="font-size:.88rem;color:var(--muted);">
-                    Conectado como <strong id="current-user-label" style="color:var(--text);"></strong>
+            <div class="session-bar">
+                <div>
+                    Conectado como <strong id="current-user-label"></strong>
                 </div>
             </div>
 
             <div class="tabs">
-                <button type="button" class="tab-btn active" id="tab-btn-links" onclick="showTab('links')">🔗 Links da Página Inicial</button>
-                <button type="button" class="tab-btn" id="tab-btn-docs" onclick="showTab('docs')">🔐 Docs &amp; Cofre da Wiki</button>
-                <button type="button" class="tab-btn" id="tab-btn-users" onclick="showTab('users')" style="display:none;">👥 Equipe TI (Usuários)</button>
+                <button type="button" class="tab-btn active" id="tab-btn-links" onclick="showTab('links')">Links da página inicial</button>
+                <button type="button" class="tab-btn" id="tab-btn-docs" onclick="showTab('docs')">Documentos e cofre da Wiki</button>
+                <button type="button" class="tab-btn" id="tab-btn-users" onclick="showTab('users')" style="display:none;">Equipe TI (usuários)</button>
             </div>
 
             <!-- TAB 1: LINKS DO PORTAL -->
             <div class="panel" id="pane-links">
                 <div class="panel-head">
                     <div>
-                        <h2 style="font-size:1.05rem;">Botões da Página de Boas-Vindas (cticptu.web.app)</h2>
-                        <p style="font-size:.8rem;color:var(--muted);">Adicione, reordene ou edite os links exibidos na página inicial do Setor de TIC.</p>
+                        <h2>Atalhos da página inicial (cticptu.web.app)</h2>
+                        <p>Adicione, reordene ou edite os links exibidos no portal do Setor de TIC.</p>
                     </div>
-                    <div style="display:flex;gap:.5rem;flex-wrap:wrap;">
-                        <button type="button" class="btn" onclick="addNewLink()">➕ Adicionar Link</button>
-                        <button type="button" class="btn primary" onclick="saveLinks()">💾 Salvar Alterações</button>
+                    <div style="display:flex;gap:8px;flex-wrap:wrap;">
+                        <button type="button" class="btn" onclick="addNewLink()">Adicionar link</button>
+                        <button type="button" class="btn primary" onclick="saveLinks()">Salvar alterações</button>
                     </div>
                 </div>
-                <div id="links-editor-list" style="display:flex;flex-direction:column;gap:.75rem;"></div>
+                <div id="links-editor-list" class="list-stack" style="gap:12px;"></div>
             </div>
 
             <!-- TAB 2: DOCS & COFRE DA WIKI -->
             <div class="panel" id="pane-docs" style="display:none;">
                 <div class="panel-head">
                     <div>
-                        <h2 style="font-size:1.05rem;">Documentos da Wiki &amp; Cofre Interno (Switches / Senhas)</h2>
-                        <p style="font-size:.8rem;color:var(--muted);">Documentos marcados como <strong>Restrito TI</strong> exigem login na Wiki para serem exibidos.</p>
+                        <h2>Documentos da Wiki e cofre interno</h2>
+                        <p>Documentos marcados como <strong>Restrito TI</strong> exigem login da equipe na Wiki para visualização.</p>
                     </div>
-                    <button type="button" class="btn" onclick="resetDocForm()">➕ Novo Documento</button>
+                    <button type="button" class="btn" onclick="resetDocForm()">Novo documento</button>
                 </div>
 
-                <form id="doc-form" class="link-editor-row">
-                    <strong id="doc-form-heading" style="font-size:.9rem;color:#c7d2fe;">Novo Documento / Cofre</strong>
+                <form id="doc-form" class="editor-block">
+                    <strong id="doc-form-heading" class="editor-heading">Novo documento / cofre</strong>
                     <div class="grid-3">
                         <div class="field">
                             <label for="doc-title">Título *</label>
-                            <input type="text" id="doc-title" required placeholder="Ex: Senhas dos Switches — Bloco A" />
+                            <input type="text" id="doc-title" required placeholder="Ex: Senhas dos switches — Bloco A" />
                         </div>
                         <div class="field">
                             <label for="doc-category">Categoria</label>
@@ -340,8 +605,9 @@
                         <div class="field">
                             <label for="doc-visibility">Visibilidade</label>
                             <select id="doc-visibility">
-                                <option value="INTERNAL">🔒 Restrito TI (requer login)</option>
-                                <option value="PUBLIC">🌐 Público na Wiki</option>
+                                <option value="INTERNAL">Restrito TI (apenas equipe TI)</option>
+                                <option value="SERVERS">Servidores IFTM (requer login AD)</option>
+                                <option value="PUBLIC">Público na Wiki</option>
                             </select>
                         </div>
                     </div>
@@ -356,36 +622,36 @@
                         </div>
                     </div>
                     <div class="field">
-                        <label for="doc-content">Conteúdo / Procedimento *</label>
+                        <label for="doc-content">Conteúdo / procedimento *</label>
                         <textarea id="doc-content" rows="4" required placeholder="IPs de gerenciamento, instruções de acesso SSH/Web, observações..."></textarea>
                     </div>
 
-                    <div style="display:flex;flex-direction:column;gap:.5rem;">
-                        <div style="display:flex;justify-content:space-between;align-items:center;">
-                            <span style="font-size:.74rem;font-weight:700;text-transform:uppercase;color:#fde68a;">🔑 Credenciais / Senhas vinculadas (mascaradas na Wiki)</span>
-                            <button type="button" class="btn" style="padding:.28rem .6rem;font-size:.74rem;" onclick="addSecretRow()">+ Adicionar Senha</button>
+                    <div style="display:flex;flex-direction:column;gap:8px;">
+                        <div class="secrets-head">
+                            <span class="secrets-label">Credenciais e senhas vinculadas (mascaradas na Wiki)</span>
+                            <button type="button" class="btn sm" onclick="addSecretRow()">Adicionar senha</button>
                         </div>
-                        <div id="secrets-editor-list" style="display:flex;flex-direction:column;gap:.45rem;"></div>
+                        <div id="secrets-editor-list" class="list-stack"></div>
                     </div>
 
-                    <div style="display:flex;justify-content:flex-end;gap:.5rem;">
+                    <div style="display:flex;justify-content:flex-end;gap:8px;">
                         <button type="button" class="btn" onclick="resetDocForm()">Limpar</button>
-                        <button type="submit" class="btn primary">💾 Salvar Documento</button>
+                        <button type="submit" class="btn primary">Salvar documento</button>
                     </div>
                 </form>
 
-                <div id="docs-list" style="display:flex;flex-direction:column;gap:.65rem;"></div>
+                <div id="docs-list" class="list-stack"></div>
             </div>
 
             <!-- TAB 3: USUÁRIOS DA EQUIPE TI -->
             <div class="panel" id="pane-users" style="display:none;">
                 <div class="panel-head">
                     <div>
-                        <h2 style="font-size:1.05rem;">Usuários da Equipe TI</h2>
-                        <p style="font-size:.8rem;color:var(--muted);">Cadastre os colegas do setor de TIC para acessarem o cofre interno e editarem a Wiki.</p>
+                        <h2>Usuários da equipe TI</h2>
+                        <p>Cadastre colegas do setor de TIC para acessar o cofre interno e editar a Wiki.</p>
                     </div>
                 </div>
-                <form id="user-form" class="link-editor-row">
+                <form id="user-form" class="editor-block">
                     <div class="grid-3">
                         <div class="field">
                             <label for="user-name">Nome *</label>
@@ -409,12 +675,12 @@
                             <input type="password" id="user-password" required minlength="6" placeholder="Defina a senha inicial" />
                         </div>
                         <div style="display:flex;justify-content:flex-end;">
-                            <button type="submit" class="btn primary">➕ Cadastrar / Atualizar Usuário</button>
+                            <button type="submit" class="btn primary">Cadastrar ou atualizar usuário</button>
                         </div>
                     </div>
                 </form>
 
-                <div id="users-list" style="display:flex;flex-direction:column;gap:.55rem;"></div>
+                <div id="users-list" class="list-stack"></div>
             </div>
         </section>
     </main>
@@ -433,6 +699,8 @@
         const esc = s =>
             String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
                 .replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+
+        const plural = (n, singular, pluralWord) => `${n} ${n === 1 ? singular : pluralWord}`;
 
         function getToken() {
             return localStorage.getItem('cticptu_token') || '';
@@ -477,13 +745,20 @@
             }
             try {
                 const { user } = await api('/auth/me');
+                if (user.role === 'SERVER') {
+                    showFeedback('Acesso ao Painel TI restrito à equipe de TIC. Utilize a Wiki (/wiki.html).', true);
+                    document.getElementById('login-view').style.display = 'flex';
+                    document.getElementById('admin-view').style.display = 'none';
+                    document.getElementById('btn-logout').style.display = 'inline-flex';
+                    return;
+                }
                 currentUser = user;
                 localStorage.setItem('cticptu_user', JSON.stringify(user));
                 document.getElementById('login-view').style.display = 'none';
                 document.getElementById('admin-view').style.display = 'block';
                 document.getElementById('btn-logout').style.display = 'inline-flex';
                 document.getElementById('current-user-label').textContent =
-                    `${user.name} (${user.email}) — ${user.role}`;
+                    `${user.name} (${user.email}) · ${user.role}`;
                 document.getElementById('tab-btn-users').style.display =
                     user.role === 'ADMIN' ? 'inline-flex' : 'none';
 
@@ -511,7 +786,7 @@
                 const password = document.getElementById('login-password').value;
                 const data = await api('/auth/login', {
                     method: 'POST',
-                    body: JSON.stringify({ email, password }),
+                    body: JSON.stringify({ username: email, email, password }),
                 });
                 localStorage.setItem('cticptu_token', data.token);
                 localStorage.setItem('cticptu_user', JSON.stringify(data.user));
@@ -540,23 +815,23 @@
         function renderLinksEditor() {
             const container = document.getElementById('links-editor-list');
             container.innerHTML = portalLinks.map((item, idx) => `
-                <div class="link-editor-row">
+                <div class="editor-block">
                     <div class="grid-4">
                         <div class="field">
                             <label>Ícone</label>
-                            <input type="text" value="${esc(item.icon || '🔗')}" onchange="updateLinkField(${idx}, 'icon', this.value)" />
+                            <input type="text" value="${esc(item.icon || 'link')}" placeholder="monitor, book, ticket" onchange="updateLinkField(${idx}, 'icon', this.value)" />
                         </div>
                         <div class="field">
-                            <label>Título do Botão *</label>
+                            <label>Título do atalho *</label>
                             <input type="text" value="${esc(item.title)}" onchange="updateLinkField(${idx}, 'title', this.value)" />
                         </div>
                         <div class="field">
-                            <label>URL / Destino *</label>
+                            <label>URL / destino *</label>
                             <input type="text" value="${esc(item.url)}" placeholder="/tv.html ou https://..." onchange="updateLinkField(${idx}, 'url', this.value)" />
                         </div>
                         <div class="field">
                             <label>Cor</label>
-                            <input type="color" value="${esc(item.color || '#6366f1')}" style="height:36px;padding:.2rem;" onchange="updateLinkField(${idx}, 'color', this.value)" />
+                            <input type="color" value="${esc(item.color || '#2f9e41')}" style="height:38px;padding:4px;" onchange="updateLinkField(${idx}, 'color', this.value)" />
                         </div>
                     </div>
                     <div class="grid-2">
@@ -567,20 +842,20 @@
                         <div class="field">
                             <label>Visibilidade</label>
                             <select onchange="updateLinkField(${idx}, 'visibility', this.value)">
-                                <option value="PUBLIC" ${item.visibility !== 'INTERNAL' ? 'selected' : ''}>🌐 Público na página inicial</option>
-                                <option value="INTERNAL" ${item.visibility === 'INTERNAL' ? 'selected' : ''}>🔒 Restrito (apenas logados)</option>
+                                <option value="PUBLIC" ${item.visibility !== 'INTERNAL' ? 'selected' : ''}>Público na página inicial</option>
+                                <option value="INTERNAL" ${item.visibility === 'INTERNAL' ? 'selected' : ''}>Restrito (apenas logados)</option>
                             </select>
                         </div>
                     </div>
                     <div class="row-actions">
-                        <label style="display:inline-flex;align-items:center;gap:.4rem;font-size:.8rem;color:var(--muted);cursor:pointer;">
-                            <input type="checkbox" style="width:auto;" ${item.openInNewTab ? 'checked' : ''} onchange="updateLinkField(${idx}, 'openInNewTab', this.checked)" />
+                        <label class="check-inline">
+                            <input type="checkbox" ${item.openInNewTab ? 'checked' : ''} onchange="updateLinkField(${idx}, 'openInNewTab', this.checked)" />
                             Abrir em nova aba
                         </label>
-                        <div style="display:flex;gap:.4rem;">
-                            <button type="button" class="btn" onclick="moveLink(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>↑</button>
-                            <button type="button" class="btn" onclick="moveLink(${idx}, 1)" ${idx === portalLinks.length - 1 ? 'disabled' : ''}>↓</button>
-                            <button type="button" class="btn danger" onclick="removeLink(${idx})">🗑 Remover</button>
+                        <div style="display:flex;gap:8px;">
+                            <button type="button" class="btn sm" aria-label="Mover para cima" onclick="moveLink(${idx}, -1)" ${idx === 0 ? 'disabled' : ''}>Subir</button>
+                            <button type="button" class="btn sm" aria-label="Mover para baixo" onclick="moveLink(${idx}, 1)" ${idx === portalLinks.length - 1 ? 'disabled' : ''}>Descer</button>
+                            <button type="button" class="btn sm danger" onclick="removeLink(${idx})">Remover</button>
                         </div>
                     </div>
                 </div>`).join('');
@@ -594,11 +869,11 @@
         function addNewLink() {
             portalLinks.push({
                 id: `link-${Date.now()}`,
-                title: 'Novo Acesso',
+                title: 'Novo acesso',
                 description: '',
                 url: 'https://',
-                icon: '🔗',
-                color: '#22c55e',
+                icon: 'link',
+                color: '#2f9e41',
                 visibility: 'PUBLIC',
                 openInNewTab: true,
                 order: portalLinks.length + 1,
@@ -629,7 +904,7 @@
                 });
                 portalLinks = data.links;
                 renderLinksEditor();
-                showFeedback('Links da página de boas-vindas salvos com sucesso!');
+                showFeedback('Links da página inicial salvos.');
             } catch (err) {
                 showFeedback(`Erro ao salvar links: ${err.message}`, true);
             }
@@ -650,7 +925,7 @@
                 <input type="text" class="sec-label" value="${esc(sec.label)}" placeholder="Ex: Switch Core Bloco A (admin)" />
                 <input type="text" class="sec-value" value="${esc(sec.value)}" placeholder="Senha / chave" />
                 <input type="text" class="sec-note" value="${esc(sec.note || '')}" placeholder="IP / porta / observação" />
-                <button type="button" class="btn danger" onclick="this.parentElement.remove()">✕</button>
+                <button type="button" class="btn sm danger" aria-label="Remover credencial" onclick="this.parentElement.remove()">Remover</button>
             `;
             list.appendChild(row);
         }
@@ -667,7 +942,7 @@
 
         function resetDocForm() {
             editingDocId = null;
-            document.getElementById('doc-form-heading').textContent = 'Novo Documento / Cofre';
+            document.getElementById('doc-form-heading').textContent = 'Novo documento / cofre';
             document.getElementById('doc-title').value = '';
             document.getElementById('doc-category').value = '';
             document.getElementById('doc-visibility').value = 'INTERNAL';
@@ -721,13 +996,13 @@
                         method: 'PUT',
                         body: JSON.stringify(payload),
                     });
-                    showFeedback('Documento atualizado na Wiki!');
+                    showFeedback('Documento atualizado na Wiki.');
                 } else {
                     await api('/wiki/docs', {
                         method: 'POST',
                         body: JSON.stringify(payload),
                     });
-                    showFeedback('Documento criado na Wiki!');
+                    showFeedback('Documento criado na Wiki.');
                 }
                 resetDocForm();
                 await loadDocs();
@@ -739,22 +1014,30 @@
         function renderDocsList() {
             const list = document.getElementById('docs-list');
             if (wikiDocs.length === 0) {
-                list.innerHTML = `<div style="color:var(--muted);font-size:.85rem;">Nenhum documento cadastrado ainda.</div>`;
+                list.innerHTML = `<div style="color:var(--muted);font-size:14px;">Nenhum documento cadastrado ainda.</div>`;
                 return;
             }
-            list.innerHTML = wikiDocs.map((doc) => `
+            list.innerHTML = wikiDocs.map((doc) => {
+                const visLabel = doc.visibility === 'INTERNAL' ? 'Restrito TI' : doc.visibility === 'SERVERS' ? 'Servidores IFTM' : 'Público';
+                const visCls = doc.visibility === 'INTERNAL' ? 'internal' : doc.visibility === 'PUBLIC' ? 'public' : '';
+                const secCount = (doc.secrets || []).length;
+                return `
                 <div class="doc-item ${doc.visibility === 'INTERNAL' ? 'internal' : ''}">
                     <div>
-                        <strong style="font-size:.94rem;">${doc.visibility === 'INTERNAL' ? '🔒' : '🌐'} ${esc(doc.title)}</strong>
-                        <div style="font-size:.76rem;color:var(--muted);">
-                            ${esc(doc.category)} • ${(doc.secrets || []).length} credencial(is) • Atualizado por ${esc(doc.updatedBy || 'Equipe TI')}
+                        <div class="doc-item-title">
+                            <span>${esc(doc.title)}</span>
+                            <span class="vis-tag ${visCls}">${visLabel}</span>
+                        </div>
+                        <div class="doc-item-meta">
+                            ${esc(doc.category || 'Sem categoria')} · ${plural(secCount, 'credencial', 'credenciais')} · Atualizado por ${esc(doc.updatedBy || 'Equipe TI')}
                         </div>
                     </div>
-                    <div style="display:flex;gap:.45rem;">
-                        <button type="button" class="btn" onclick="editDoc('${esc(doc.id)}')">✏️ Editar</button>
-                        <button type="button" class="btn danger" onclick="deleteDoc('${esc(doc.id)}')">🗑 Excluir</button>
+                    <div style="display:flex;gap:8px;">
+                        <button type="button" class="btn sm" onclick="editDoc('${esc(doc.id)}')">Editar</button>
+                        <button type="button" class="btn sm danger" onclick="deleteDoc('${esc(doc.id)}')">Excluir</button>
                     </div>
-                </div>`).join('');
+                </div>`;
+            }).join('');
         }
 
         /* ---- USERS MANAGEMENT ---- */
@@ -764,10 +1047,13 @@
             document.getElementById('users-list').innerHTML = users.map((u) => `
                 <div class="doc-item">
                     <div>
-                        <strong>${esc(u.name)}</strong> <span style="color:var(--muted);font-size:.82rem;">(${esc(u.email)})</span>
-                        <div style="font-size:.74rem;color:#a5b4fc;font-weight:700;">${esc(u.role)}</div>
+                        <div class="doc-item-title">
+                            <span>${esc(u.name)}</span>
+                            <span style="color:var(--muted);font-weight:400;font-size:13px;">(${esc(u.email)})</span>
+                        </div>
+                        <div class="role-tag">${esc(u.role)}</div>
                     </div>
-                    ${u.email !== currentUser?.email ? `<button type="button" class="btn danger" onclick="deleteUser('${esc(u.email)}')">🗑 Remover</button>` : '<span style="font-size:.74rem;color:var(--green);">Você</span>'}
+                    ${u.email !== currentUser?.email ? `<button type="button" class="btn sm danger" onclick="deleteUser('${esc(u.email)}')">Remover</button>` : '<span style="font-size:12px;color:var(--accent-fg);font-weight:500;">Sessão atual</span>'}
                 </div>`).join('');
         }
 
@@ -786,7 +1072,7 @@
                 document.getElementById('user-name').value = '';
                 document.getElementById('user-email').value = '';
                 document.getElementById('user-password').value = '';
-                showFeedback('Usuário cadastrado/atualizado com sucesso!');
+                showFeedback('Usuário salvo com sucesso.');
                 await loadUsers();
             } catch (err) {
                 showFeedback(err.message, true);
