@@ -41,6 +41,11 @@ provider:
     ALERT_BUSINESS_END_HOUR: ${env:ALERT_BUSINESS_END_HOUR, '19'}
     CTICPTU_APP_URL: ${env:CTICPTU_APP_URL, 'https://cticptu.web.app'}
     PORTAL_JWT_SECRET: ${env:PORTAL_JWT_SECRET, 'cticptu-portal-jwt-secret-v1'}
+    CTIC_MCP_API_KEY: ${env:CTIC_MCP_API_KEY, ''}
+    GEMINI_API_KEY: ${env:GEMINI_API_KEY, ''}
+    GEMINI_MODEL: ${env:GEMINI_MODEL, 'gemini-3.5-flash-lite'}
+    AD_BRIDGE_URL: ${env:AD_BRIDGE_URL, ''}
+    AD_BRIDGE_SECRET: ${env:AD_BRIDGE_SECRET, ''}
   iam:
     role:
       statements:
@@ -77,6 +82,7 @@ functions:
         allowedHeaders:
           - content-type
           - x-scrape-token
+          - x-api-key
           - authorization
         allowedMethods:
           - GET

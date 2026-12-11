@@ -1,0 +1,10 @@
+{
+  "name": "cticptu-mcp-server",
+  "version": "1.0.0",
+  "description": "Local stdio MCP server for CTIC PTU Wiki & Knowledge Base",
+  "main": "dist/index.js",
+  "private": true,
+  "scripts": {
+    "build": "esbuild src/index.ts --bundle --platform=node --target=node20 --outfile=dist/index.js"
+  }
+}

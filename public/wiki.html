@@ -924,6 +924,18 @@
             font-size: 13px;
         }
 
+        .chat-msg.bot ul {
+            margin: 6px 0;
+            padding-left: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 4px;
+        }
+
+        .chat-msg.bot li {
+            line-height: 1.5;
+        }
+
         .chat-sources {
             display: grid;
             grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
@@ -1074,7 +1086,7 @@
                 Manuais e cofre TI <span class="tab-pill" id="tab-count-docs">0</span>
             </button>
             <button type="button" class="tab-btn" id="tab-chat" onclick="switchTab('chat')">
-                Assistente técnico
+                DRIM · Assistente
             </button>
         </div>
 
@@ -1132,7 +1144,8 @@
             <section class="chat-shell">
                 <div class="chat-head">
                     <div class="chat-head-left">
-                        <strong>Assistente técnico CTIC</strong>
+                        <strong title="Diego, Raiane, Igor e Mayke">DRIM</strong>
+                        <span style="font-size:12px;color:var(--muted);">Assistente técnico CTIC</span>
                         <span class="chat-scope-badge" id="chat-scope-badge">Modo público</span>
                     </div>
                     <button type="button" class="btn sm" onclick="clearChatHistory()">Limpar conversa</button>
@@ -1144,11 +1157,11 @@
                 </div>
                 <div class="chat-messages" id="chat-messages">
                     <div class="chat-msg bot">
-                        Pergunte sobre chamados resolvidos, manuais ou infraestrutura do campus. As respostas citam as fontes reais cadastradas na Wiki.
+                        Sou o <strong>DRIM</strong> (Diego, Raiane, Igor e Mayke), assistente técnico da CTIC Paracatu. Pergunte sobre chamados resolvidos, manuais ou infraestrutura do campus — as respostas citam as fontes reais cadastradas na Wiki.
                     </div>
                 </div>
                 <form class="chat-form" id="chat-form">
-                    <input type="text" id="chat-input" placeholder="Digite sua dúvida técnica..." autocomplete="off" required />
+                    <input type="text" id="chat-input" placeholder="Pergunte ao DRIM sua dúvida técnica..." autocomplete="off" required />
                     <button type="submit" class="btn primary" id="chat-send-btn">Enviar</button>
                 </form>
             </section>
@@ -1394,13 +1407,69 @@
                   : 'Modo público';
         }
 
+        let chatHistory = [];
+
         function renderChatMarkdown(md) {
-            let html = esc(md || '');
-            html = html.replace(/```([\s\S]*?)```/g, (_, code) => `<pre><code>${code.trim()}</code></pre>`);
-            html = html.replace(/`([^`\n]+)`/g, '<code>$1</code>');
-            html = html.replace(/\*\*([^*]+)\*\*/g, '<strong>$1</strong>');
-            html = html.replace(/\*([^*\n]+)\*/g, '<em>$1</em>');
-            html = html.replace(/\n/g, '<br>');
+            const raw = String(md || '').replace(/\r\n/g, '\n');
+            const codeBlocks = [];
+            const protectedText = raw.replace(/```([\s\S]*?)```/g, (_, code) => {
+                const idx = codeBlocks.length;
+                codeBlocks.push(`<pre><code>${esc(code.trim())}</code></pre>`);
+                return `@@CODEBLOCK_${idx}@@`;
+            });
+
+            const formatInline = (text) =>
+                esc(text)
+                    .replace(/`([^`\n]+)`/g, '<code>$1</code>')
+                    .replace(/\*\*([^*]+?)\*\*/g, '<strong>$1</strong>')
+                    .replace(/(^|[\s(])\*([^*\n]+?)\*(?=[\s).,;:!?]|$)/g, '$1<em>$2</em>');
+
+            const lines = protectedText.split('\n');
+            const out = [];
+            let inList = false;
+
+            const closeList = () => {
+                if (inList) {
+                    out.push('</ul>');
+                    inList = false;
+                }
+            };
+
+            for (const line of lines) {
+                const bulletMatch = line.match(/^\s*[*-]\s+(.+)$/);
+                if (bulletMatch) {
+                    if (!inList) {
+                        out.push('<ul>');
+                        inList = true;
+                    }
+                    out.push(`<li>${formatInline(bulletMatch[1])}</li>`);
+                    continue;
+                }
+                closeList();
+                if (/^@@CODEBLOCK_\d+@@$/.test(line.trim())) {
+                    out.push(line.trim());
+                } else if (line.trim() === '') {
+                    if (out.length > 0 && out[out.length - 1] !== '<br>' && out[out.length - 1] !== '</ul>') {
+                        out.push('<br>');
+                    }
+                } else {
+                    if (
+                        out.length > 0 &&
+                        out[out.length - 1] !== '<br>' &&
+                        out[out.length - 1] !== '</ul>' &&
+                        !/^@@CODEBLOCK_\d+@@$/.test(out[out.length - 1])
+                    ) {
+                        out.push('<br>');
+                    }
+                    out.push(formatInline(line));
+                }
+            }
+            closeList();
+
+            let html = out.join('');
+            codeBlocks.forEach((block, idx) => {
+                html = html.replace(`@@CODEBLOCK_${idx}@@`, block);
+            });
             return html;
         }
 
@@ -1422,9 +1491,10 @@
         }
 
         function clearChatHistory() {
+            chatHistory = [];
             document.getElementById('chat-messages').innerHTML = `
                 <div class="chat-msg bot">
-                    Conversa limpa. Faça uma nova pergunta sobre a base de conhecimento da CTIC.
+                    Conversa limpa. Faça uma nova pergunta ao <strong>DRIM</strong> sobre a base de conhecimento da CTIC.
                 </div>`;
         }
 
@@ -1451,13 +1521,22 @@
                         'Content-Type': 'application/json',
                         ...(token ? { Authorization: `Bearer ${token}` } : {}),
                     },
-                    body: JSON.stringify({ question }),
+                    body: JSON.stringify({
+                        question,
+                        history: chatHistory.slice(-4),
+                    }),
                 });
                 const data = await res.json().catch(() => ({}));
                 if (res.status === 429) {
                     throw new Error(data.message || 'Limite de perguntas atingido. Aguarde um minuto.');
                 }
                 if (!res.ok) throw new Error(data.message || `HTTP ${res.status}`);
+
+                chatHistory.push({ role: 'user', content: question });
+                chatHistory.push({ role: 'assistant', content: String(data.answer || '').slice(0, 500) });
+                if (chatHistory.length > 8) {
+                    chatHistory = chatHistory.slice(-8);
+                }
 
                 const modeTag =
                     data.mode === 'FALLBACK'

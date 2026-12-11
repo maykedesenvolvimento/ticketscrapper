@@ -1,7 +1,22 @@
 import { createHmac, randomBytes, scryptSync, timingSafeEqual } from 'crypto';
 
-export type PortalUserRole = 'ADMIN' | 'STAFF';
-export type PortalVisibility = 'PUBLIC' | 'INTERNAL';
+export type PortalUserRole = 'ADMIN' | 'STAFF' | 'SERVER';
+export type PortalVisibility = 'PUBLIC' | 'SERVERS' | 'INTERNAL';
+
+export function isTiUser(
+    user: Pick<PortalTokenPayload, 'role'> | null | undefined,
+): boolean {
+    return Boolean(user && (user.role === 'ADMIN' || user.role === 'STAFF'));
+}
+
+export function canViewVisibility(
+    visibility: PortalVisibility | string | undefined,
+    user: Pick<PortalTokenPayload, 'role'> | null | undefined,
+): boolean {
+    if (visibility === 'INTERNAL') return isTiUser(user);
+    if (visibility === 'SERVERS') return Boolean(user);
+    return true;
+}
 
 export interface PortalUserRecord {
     id: string; // __USER__#<email>
@@ -35,6 +50,8 @@ export interface PortalLinkItem {
 
 export interface WikiDocItem {
     id: string; // doc-<uuid/slug>
+    slug?: string;
+    source?: string;
     title: string;
     category: string;
     summary?: string;
@@ -208,8 +225,13 @@ export function sanitizePortalLinksInput(
             typeof item.id === 'string' && item.id.trim()
                 ? item.id.trim().slice(0, 64)
                 : `link-${Date.now()}-${i}`;
+        const rawLinkVis = typeof item.visibility === 'string' ? item.visibility.toUpperCase() : '';
         const visibility: PortalVisibility =
-            item.visibility === 'INTERNAL' ? 'INTERNAL' : 'PUBLIC';
+            rawLinkVis === 'INTERNAL' || rawLinkVis === 'RESTRICTED'
+                ? 'INTERNAL'
+                : rawLinkVis === 'SERVERS' || rawLinkVis === 'SERVIDORES'
+                  ? 'SERVERS'
+                  : 'PUBLIC';
 
         cleaned.push({
             id,
@@ -236,6 +258,17 @@ export function sanitizePortalLinksInput(
     return cleaned;
 }
 
+export function normalizeWikiSlug(raw: string): string {
+    return (raw ?? '')
+        .normalize('NFD')
+        .replace(/[\u0300-\u036f]/g, '')
+        .toLowerCase()
+        .replace(/[^a-z0-9-]+/g, '-')
+        .replace(/-{2,}/g, '-')
+        .replace(/(^-|-$)/g, '')
+        .slice(0, 96);
+}
+
 export function sanitizeWikiDocInput(
     payload: Record<string, unknown>,
     existing?: WikiDocItem | null,
@@ -254,8 +287,13 @@ export function sanitizeWikiDocInput(
         typeof payload.summary === 'string' && payload.summary.trim()
             ? payload.summary.trim().slice(0, 260)
             : undefined;
+    const rawVis = typeof payload.visibility === 'string' ? payload.visibility.toUpperCase() : '';
     const visibility: PortalVisibility =
-        payload.visibility === 'INTERNAL' ? 'INTERNAL' : 'PUBLIC';
+        rawVis === 'INTERNAL' || rawVis === 'RESTRICTED'
+            ? 'INTERNAL'
+            : rawVis === 'SERVERS' || rawVis === 'SERVIDORES'
+              ? 'SERVERS'
+              : 'PUBLIC';
 
     const rawTags = Array.isArray(payload.tags)
         ? payload.tags.map((t) => String(t))
@@ -297,16 +335,31 @@ export function sanitizeWikiDocInput(
         : undefined;
 
     const now = new Date().toISOString();
+    const rawSlug =
+        typeof payload.slug === 'string' && payload.slug.trim()
+            ? normalizeWikiSlug(payload.slug)
+            : existing?.slug
+              ? normalizeWikiSlug(existing.slug)
+              : '';
+    const source =
+        typeof payload.source === 'string' && payload.source.trim()
+            ? payload.source.trim().slice(0, 80)
+            : existing?.source;
+
     const id =
         existing?.id ||
-        `doc-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`;
+        (rawSlug
+            ? `doc-${rawSlug}`
+            : `doc-${Date.now().toString(36)}-${randomBytes(3).toString('hex')}`);
 
     return {
         id,
+        ...(rawSlug ? { slug: rawSlug } : {}),
+        ...(source ? { source } : {}),
         title: title.slice(0, 120),
         category,
         ...(summary ? { summary } : {}),
-        content: content.slice(0, 16000),
+        content: content.slice(0, 64000),
         ...(secrets && secrets.length > 0 ? { secrets } : {}),
         tags,
         visibility,

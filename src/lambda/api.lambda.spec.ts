@@ -290,4 +290,67 @@ describe('api.lambda — handleApiRequest', () => {
         expect(authedBody.docs).toHaveLength(2);
         expect(authedBody.authenticated).toBe(true);
     });
+
+    it('supports x-api-key auth, idempotent slug upsert, GET /wiki/docs/:id, /wiki/search and /wiki/chat', async () => {
+        const storedDocs = new Map<string, WikiDocItem>();
+        const deps = makeDeps({
+            mcpApiKey: 'mcp-secret-key',
+            geminiApiKey: '',
+        });
+        deps.dynamoRepo.listWikiDocs = jest.fn(async () => Array.from(storedDocs.values()));
+        deps.dynamoRepo.getWikiDoc = jest.fn(async (id: string) => storedDocs.get(id) ?? null);
+        deps.dynamoRepo.saveWikiDoc = jest.fn(async (doc: WikiDocItem) => {
+            storedDocs.set(doc.id, doc);
+            return doc;
+        });
+
+        // 1. Create RESTRICTED doc via x-api-key
+        const createEv = makeEvent('POST', '/wiki/docs', { 'x-api-key': 'mcp-secret-key' });
+        createEv.body = JSON.stringify({
+            slug: 'switches-bloco-a',
+            title: 'Switches Bloco A',
+            category: 'Infraestrutura',
+            content: 'IP 10.0.1.1',
+            visibility: 'RESTRICTED',
+            tags: ['switch'],
+        });
+        const createRes = await handleApiRequest(createEv, deps);
+        expect(createRes.statusCode).toBe(201);
+        const created = JSON.parse(createRes.body ?? '{}');
+        expect(created.id).toBe('doc-switches-bloco-a');
+        expect(created.visibility).toBe('INTERNAL');
+
+        // 2. Idempotent upsert with same slug -> 200
+        const upsertRes = await handleApiRequest(createEv, deps);
+        expect(upsertRes.statusCode).toBe(200);
+
+        // 3. GET /wiki/docs/:id blocked without auth, allowed with x-api-key
+        const anonGet = await handleApiRequest(
+            makeEvent('GET', '/wiki/docs/doc-switches-bloco-a'),
+            deps,
+        );
+        expect(anonGet.statusCode).toBe(401);
+
+        const authedGet = await handleApiRequest(
+            makeEvent('GET', '/wiki/docs/doc-switches-bloco-a', { 'x-api-key': 'mcp-secret-key' }),
+            deps,
+        );
+        expect(authedGet.statusCode).toBe(200);
+
+        // 4. /wiki/chat anonymous never leaks INTERNAL doc; authenticated finds it
+        const anonChat = makeEvent('POST', '/wiki/chat');
+        anonChat.body = JSON.stringify({ question: 'Switches Bloco A 10.0.1.1' });
+        const anonChatRes = await handleApiRequest(anonChat, deps);
+        expect(anonChatRes.statusCode).toBe(200);
+        const anonChatBody = JSON.parse(anonChatRes.body ?? '{}');
+        expect(anonChatBody.mode).toBe('FALLBACK');
+        expect(anonChatBody.sources.some((s: { id: string }) => s.id === 'doc-switches-bloco-a')).toBe(false);
+
+        const authedChat = makeEvent('POST', '/wiki/chat', { 'x-api-key': 'mcp-secret-key' });
+        authedChat.body = JSON.stringify({ question: 'Switches Bloco A 10.0.1.1' });
+        const authedChatRes = await handleApiRequest(authedChat, deps);
+        expect(authedChatRes.statusCode).toBe(200);
+        const authedChatBody = JSON.parse(authedChatRes.body ?? '{}');
+        expect(authedChatBody.sources.some((s: { id: string }) => s.id === 'doc-switches-bloco-a')).toBe(true);
+    });
 });

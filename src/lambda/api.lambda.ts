@@ -1,3 +1,4 @@
+import { timingSafeEqual } from 'crypto';
 import { ConfigService } from '@nestjs/config';
 import type {
     APIGatewayProxyEventV2,
@@ -13,8 +14,18 @@ import {
     sanitizeSolutionInput,
 } from '../wiki/wiki.service';
 import {
+    checkChatRateLimit,
+    clearKnowledgeCache,
+    generateWikiChatAnswer,
+    sanitizeChatHistory,
+    searchKnowledgeBM25,
+    type GeminiChatFetcher,
+} from '../wiki/wiki-rag.service';
+import {
+    canViewVisibility,
     DEFAULT_PORTAL_LINKS,
     hashPasswordScrypt,
+    isTiUser,
     normalizePortalEmail,
     PORTAL_USER_PREFIX,
     sanitizePortalLinksInput,
@@ -24,7 +35,21 @@ import {
     verifyPasswordScrypt,
     verifyPortalJwt,
     type PortalTokenPayload,
+    type PortalUserRole,
 } from '../portal/portal.service';
+import type { KnowledgeScope } from '../wiki/wiki-rag.service';
+
+export interface AdAuthResult {
+    email: string;
+    name: string;
+    role: PortalUserRole;
+    authProvider?: 'AD';
+}
+
+export type AdAuthVerifier = (
+    identifier: string,
+    password: string,
+) => Promise<AdAuthResult | null>;
 
 export interface ApiLambdaDeps {
     dynamoRepo: Pick<
@@ -53,6 +78,13 @@ export interface ApiLambdaDeps {
     allowedOrigins?: string[];
     scrapeApiToken?: string;
     portalJwtSecret?: string;
+    mcpApiKey?: string;
+    geminiApiKey?: string;
+    geminiModel?: string;
+    geminiFetcher?: GeminiChatFetcher;
+    adBridgeUrl?: string;
+    adBridgeSecret?: string;
+    adAuthVerifier?: AdAuthVerifier;
 }
 
 function jsonResponse(
@@ -80,9 +112,34 @@ export async function handleApiRequest(
         process.env.PORTAL_JWT_SECRET ||
         'cticptu-portal-jwt-secret-v1';
 
+    const mcpApiKey =
+        deps.mcpApiKey ?? process.env.CTIC_MCP_API_KEY ?? undefined;
+
     const getAuthUser = (): PortalTokenPayload | null => {
         const authHeader = headers.authorization ?? headers.Authorization;
-        return verifyPortalJwt(authHeader, jwtSecret);
+        const jwtUser = verifyPortalJwt(authHeader, jwtSecret);
+        if (jwtUser) return jwtUser;
+
+        const apiKeyHeader = headers['x-api-key'] ?? headers['X-Api-Key'];
+        if (mcpApiKey && typeof apiKeyHeader === 'string' && apiKeyHeader.trim()) {
+            const provided = Buffer.from(apiKeyHeader.trim());
+            const expected = Buffer.from(mcpApiKey.trim());
+            if (
+                provided.length === expected.length &&
+                timingSafeEqual(provided, expected)
+            ) {
+                const now = Math.floor(Date.now() / 1000);
+                return {
+                    sub: 'mcp-service',
+                    email: 'mcp@cticptu.local',
+                    name: 'MCP Service',
+                    role: 'ADMIN',
+                    iat: now,
+                    exp: now + 3600,
+                };
+            }
+        }
+        return null;
     };
 
     const parseJsonBody = (): Record<string, unknown> | null => {
@@ -106,20 +163,83 @@ export async function handleApiRequest(
         if (method === 'POST' && rawPath === '/auth/login') {
             const body = parseJsonBody();
             if (!body) return jsonResponse(400, { message: 'Invalid JSON body' });
-            const email = normalizePortalEmail(String(body.email ?? ''));
+            const rawIdentifier = String(body.username ?? body.email ?? '').trim();
+            const email = normalizePortalEmail(rawIdentifier);
             const password = String(body.password ?? '');
             if (!email || !password) {
-                return jsonResponse(400, { message: 'Informe e-mail e senha.' });
+                return jsonResponse(400, { message: 'Informe usuário/e-mail e senha.' });
             }
-            if (!deps.dynamoRepo.getPortalUser) {
+
+            // 1. Try local DynamoDB portal user (TI admin/staff accounts)
+            if (deps.dynamoRepo.getPortalUser) {
+                const user = await deps.dynamoRepo.getPortalUser(email);
+                if (user && verifyPasswordScrypt(password, user.passwordHash)) {
+                    const token = signPortalJwt(user, jwtSecret);
+                    return jsonResponse(200, {
+                        token,
+                        user: toPublicUser(user),
+                        provider: 'LOCAL',
+                    });
+                }
+            }
+
+            // 2. Fallback to Active Directory Bridge (IFTM Campus Paracatu)
+            const verifyViaBridge: AdAuthVerifier | null =
+                deps.adAuthVerifier ??
+                (deps.adBridgeUrl
+                    ? async (id, pass) => {
+                          const controller = new AbortController();
+                          const t = setTimeout(() => controller.abort(), 8_000);
+                          try {
+                              const url = `${deps.adBridgeUrl!.replace(/\/+$/, '')}/ad/verify`;
+                              const res = await fetch(url, {
+                                  method: 'POST',
+                                  headers: {
+                                      'Content-Type': 'application/json',
+                                      ...(deps.adBridgeSecret
+                                          ? { 'x-bridge-secret': deps.adBridgeSecret }
+                                          : {}),
+                                  },
+                                  body: JSON.stringify({ username: id, password: pass }),
+                                  signal: controller.signal,
+                              });
+                              if (!res.ok) return null;
+                              const data = (await res.json()) as {
+                                  ok?: boolean;
+                                  user?: AdAuthResult;
+                              };
+                              return data.ok && data.user ? data.user : null;
+                          } catch {
+                              return null;
+                          } finally {
+                              clearTimeout(t);
+                          }
+                      }
+                    : null);
+
+            if (verifyViaBridge) {
+                const adUser = await verifyViaBridge(rawIdentifier, password);
+                if (adUser) {
+                    const now = new Date().toISOString();
+                    const token = signPortalJwt(adUser, jwtSecret);
+                    return jsonResponse(200, {
+                        token,
+                        user: {
+                            email: adUser.email,
+                            name: adUser.name,
+                            role: adUser.role,
+                            createdAt: now,
+                            updatedAt: now,
+                        },
+                        provider: 'AD',
+                    });
+                }
+            }
+
+            if (!deps.dynamoRepo.getPortalUser && !verifyViaBridge) {
                 return jsonResponse(501, { message: 'Auth repository unavailable' });
             }
-            const user = await deps.dynamoRepo.getPortalUser(email);
-            if (!user || !verifyPasswordScrypt(password, user.passwordHash)) {
-                return jsonResponse(401, { message: 'Credenciais inválidas.' });
-            }
-            const token = signPortalJwt(user, jwtSecret);
-            return jsonResponse(200, { token, user: toPublicUser(user) });
+            return jsonResponse(401, { message: 'Credenciais inválidas.' });
         }
 
         if (method === 'GET' && rawPath === '/auth/me') {
@@ -132,6 +252,7 @@ export async function handleApiRequest(
                     email: authUser.email,
                     name: authUser.name,
                     role: authUser.role,
+                    isTi: isTiUser(authUser),
                 },
             });
         }
@@ -142,12 +263,13 @@ export async function handleApiRequest(
             const allLinks = deps.dynamoRepo.getPortalLinks
                 ? await deps.dynamoRepo.getPortalLinks()
                 : [...DEFAULT_PORTAL_LINKS];
-            const visibleLinks = authUser
-                ? allLinks
-                : allLinks.filter((l) => l.visibility !== 'INTERNAL');
+            const visibleLinks = allLinks.filter((l) =>
+                canViewVisibility(l.visibility, authUser),
+            );
             return jsonResponse(200, {
                 links: visibleLinks,
                 authenticated: Boolean(authUser),
+                isTi: isTiUser(authUser),
             });
         }
 
@@ -155,6 +277,9 @@ export async function handleApiRequest(
             const authUser = getAuthUser();
             if (!authUser) {
                 return jsonResponse(401, { message: 'Login necessário para editar links.' });
+            }
+            if (!isTiUser(authUser)) {
+                return jsonResponse(403, { message: 'Acesso restrito à equipe de TI.' });
             }
             const body = parseJsonBody();
             if (!body) return jsonResponse(400, { message: 'Invalid JSON body' });
@@ -169,23 +294,52 @@ export async function handleApiRequest(
             return jsonResponse(200, { links: saved });
         }
 
-        // ---- WIKI CUSTOM DOCS (PUBLIC & INTERNAL / SENHAS) ----
+        // ---- WIKI CUSTOM DOCS (PUBLIC, SERVERS & INTERNAL / SENHAS) ----
         if (method === 'GET' && rawPath === '/wiki/docs') {
             const authUser = getAuthUser();
+            const tiAccess = isTiUser(authUser);
             const allDocs = deps.dynamoRepo.listWikiDocs
                 ? await deps.dynamoRepo.listWikiDocs()
                 : [];
             const internalDocsCount = allDocs.filter(
                 (d) => d.visibility === 'INTERNAL',
             ).length;
-            const visibleDocs = authUser
-                ? allDocs
-                : allDocs.filter((d) => d.visibility !== 'INTERNAL');
+            const visibleDocs = allDocs
+                .filter((d) => canViewVisibility(d.visibility, authUser))
+                .map((d) => (tiAccess ? d : { ...d, secrets: undefined }));
             return jsonResponse(200, {
                 docs: visibleDocs,
                 internalDocsCount,
                 authenticated: Boolean(authUser),
+                isTi: tiAccess,
+                role: authUser?.role ?? null,
             });
+        }
+
+        if (method === 'GET' && rawPath.startsWith('/wiki/docs/')) {
+            const authUser = getAuthUser();
+            const docId = decodeURIComponent(rawPath.slice('/wiki/docs/'.length));
+            if (!docId) {
+                return jsonResponse(400, { message: 'Missing doc id' });
+            }
+            if (!deps.dynamoRepo.getWikiDoc) {
+                return jsonResponse(501, { message: 'Wiki docs persistence unavailable' });
+            }
+            const doc = await deps.dynamoRepo.getWikiDoc(docId);
+            if (!doc) {
+                return jsonResponse(404, { message: `Documento ${docId} não encontrado.` });
+            }
+            if (!canViewVisibility(doc.visibility, authUser)) {
+                return jsonResponse(authUser ? 403 : 401, {
+                    message: authUser
+                        ? 'Documento restrito à equipe de TI.'
+                        : 'Login necessário para acessar este documento.',
+                });
+            }
+            return jsonResponse(
+                200,
+                isTiUser(authUser) ? doc : { ...doc, secrets: undefined },
+            );
         }
 
         if (method === 'POST' && rawPath === '/wiki/docs') {
@@ -193,19 +347,34 @@ export async function handleApiRequest(
             if (!authUser) {
                 return jsonResponse(401, { message: 'Login necessário.' });
             }
+            if (!isTiUser(authUser)) {
+                return jsonResponse(403, { message: 'Acesso restrito à equipe de TI.' });
+            }
             const body = parseJsonBody();
             if (!body) return jsonResponse(400, { message: 'Invalid JSON body' });
-            const doc = sanitizeWikiDocInput(body, null, authUser.name);
+            if (!deps.dynamoRepo.saveWikiDoc) {
+                return jsonResponse(501, { message: 'Wiki docs persistence unavailable' });
+            }
+            const draft = sanitizeWikiDocInput(body, null, authUser.name);
+            if (!draft) {
+                return jsonResponse(400, {
+                    message: 'Título e conteúdo são obrigatórios.',
+                });
+            }
+            const existing = deps.dynamoRepo.getWikiDoc
+                ? await deps.dynamoRepo.getWikiDoc(draft.id)
+                : null;
+            const doc = existing
+                ? sanitizeWikiDocInput(body, existing, authUser.name)
+                : draft;
             if (!doc) {
                 return jsonResponse(400, {
                     message: 'Título e conteúdo são obrigatórios.',
                 });
             }
-            if (!deps.dynamoRepo.saveWikiDoc) {
-                return jsonResponse(501, { message: 'Wiki docs persistence unavailable' });
-            }
             const saved = await deps.dynamoRepo.saveWikiDoc(doc);
-            return jsonResponse(201, saved);
+            clearKnowledgeCache();
+            return jsonResponse(existing ? 200 : 201, saved);
         }
 
         if (
@@ -215,6 +384,9 @@ export async function handleApiRequest(
             const authUser = getAuthUser();
             if (!authUser) {
                 return jsonResponse(401, { message: 'Login necessário.' });
+            }
+            if (!isTiUser(authUser)) {
+                return jsonResponse(403, { message: 'Acesso restrito à equipe de TI.' });
             }
             const docId = decodeURIComponent(rawPath.slice('/wiki/docs/'.length));
             const body = parseJsonBody();
@@ -233,6 +405,7 @@ export async function handleApiRequest(
                 });
             }
             const saved = await deps.dynamoRepo.saveWikiDoc(updatedDoc);
+            clearKnowledgeCache();
             return jsonResponse(200, saved);
         }
 
@@ -241,11 +414,15 @@ export async function handleApiRequest(
             if (!authUser) {
                 return jsonResponse(401, { message: 'Login necessário.' });
             }
+            if (!isTiUser(authUser)) {
+                return jsonResponse(403, { message: 'Acesso restrito à equipe de TI.' });
+            }
             const docId = decodeURIComponent(rawPath.slice('/wiki/docs/'.length));
             if (!deps.dynamoRepo.deleteWikiDoc) {
                 return jsonResponse(501, { message: 'Wiki docs persistence unavailable' });
             }
             await deps.dynamoRepo.deleteWikiDoc(docId);
+            clearKnowledgeCache();
             return jsonResponse(200, { deleted: true, id: docId });
         }
 
@@ -363,6 +540,86 @@ export async function handleApiRequest(
             return jsonResponse(200, catalog);
         }
 
+        if (method === 'GET' && rawPath === '/wiki/search') {
+            const authUser = getAuthUser();
+            const qs = new URLSearchParams(event.rawQueryString ?? '');
+            const q = (qs.get('q') ?? '').trim();
+            if (!q) {
+                return jsonResponse(400, { message: 'Informe o parâmetro "q" para busca.' });
+            }
+            const limit = Number(qs.get('limit') ?? '8') || 8;
+            const [tickets, docs] = await Promise.all([
+                deps.dynamoRepo.findAll(),
+                deps.dynamoRepo.listWikiDocs ? deps.dynamoRepo.listWikiDocs() : Promise.resolve([]),
+            ]);
+            const isLambda = Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);
+            const scope: KnowledgeScope = isTiUser(authUser)
+                ? 'TI'
+                : authUser
+                  ? 'SERVERS'
+                  : 'PUBLIC';
+            const sources = searchKnowledgeBM25({
+                query: q,
+                tickets,
+                docs,
+                authenticated: Boolean(authUser),
+                scope,
+                limit,
+                useCache: isLambda,
+            });
+            return jsonResponse(200, {
+                query: q,
+                authenticated: Boolean(authUser),
+                isTi: isTiUser(authUser),
+                scope,
+                total: sources.length,
+                sources,
+            });
+        }
+
+        if (method === 'POST' && rawPath === '/wiki/chat') {
+            const authUser = getAuthUser();
+            const clientKey =
+                authUser?.email ||
+                event.requestContext?.http?.sourceIp ||
+                'anonymous';
+            if (!checkChatRateLimit(clientKey, 20, 60_000)) {
+                return jsonResponse(429, {
+                    message: 'Muitas perguntas em sequência. Aguarde um minuto e tente novamente.',
+                });
+            }
+            const body = parseJsonBody();
+            if (!body) return jsonResponse(400, { message: 'Invalid JSON body' });
+            const question = typeof body.question === 'string' ? body.question.trim() : '';
+            if (!question) {
+                return jsonResponse(400, { message: 'Campo "question" é obrigatório.' });
+            }
+            const [tickets, docs] = await Promise.all([
+                deps.dynamoRepo.findAll(),
+                deps.dynamoRepo.listWikiDocs ? deps.dynamoRepo.listWikiDocs() : Promise.resolve([]),
+            ]);
+            const isLambda = Boolean(process.env.AWS_LAMBDA_FUNCTION_NAME);
+            const scope: KnowledgeScope = isTiUser(authUser)
+                ? 'TI'
+                : authUser
+                  ? 'SERVERS'
+                  : 'PUBLIC';
+            const history = sanitizeChatHistory(body.history, 4);
+            const result = await generateWikiChatAnswer({
+                question: question.slice(0, 600),
+                tickets,
+                docs,
+                authenticated: Boolean(authUser),
+                scope,
+                history,
+                geminiApiKey: deps.geminiApiKey,
+                geminiModel: deps.geminiModel,
+                fetcher: deps.geminiFetcher,
+                useCache: isLambda,
+            });
+            return jsonResponse(200, result);
+        }
+
         if (method === 'GET' && rawPath === '/wiki/export') {
             const qs = new URLSearchParams(event.rawQueryString ?? '');
             const tickets = await deps.dynamoRepo.findAll();
@@ -394,6 +651,11 @@ export async function handleApiRequest(
                     message: 'Faça login da equipe TI para registrar ou editar soluções.',
                 });
             }
+            if (!isTiUser(authUser)) {
+                return jsonResponse(403, {
+                    message: 'Apenas a equipe de TI pode documentar ou editar soluções.',
+                });
+            }
             const id = decodeURIComponent(
                 rawPath.slice('/tickets/'.length, -'/solution'.length),
             ).replace(/\/+$/, '');
@@ -422,6 +684,7 @@ export async function handleApiRequest(
             if (!updated) {
                 return jsonResponse(404, { message: `Ticket ${id} not found` });
             }
+            clearKnowledgeCache();
             return jsonResponse(200, updated);
         }
 
@@ -539,6 +802,11 @@ function getDefaultDeps(): ApiLambdaDeps {
             scrapeApiToken: process.env.SCRAPE_API_TOKEN || undefined,
             portalJwtSecret:
                 process.env.PORTAL_JWT_SECRET || 'cticptu-portal-jwt-secret-v1',
+            mcpApiKey: process.env.CTIC_MCP_API_KEY || undefined,
+            geminiApiKey: process.env.GEMINI_API_KEY || undefined,
+            geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',
+            adBridgeUrl: process.env.AD_BRIDGE_URL || undefined,
+            adBridgeSecret: process.env.AD_BRIDGE_SECRET || undefined,
         };
     }
     return cachedDeps;

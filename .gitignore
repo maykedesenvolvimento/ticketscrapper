@@ -58,3 +58,10 @@ report.[0-9]*.[0-9]*.[0-9]*.[0-9]*.json
 # SQLite database
 data/
 .env
+
+# Deploy & build caches / artifacts
+.serverless/
+.firebase/
+ad-auth-bridge/dist/
+ad-auth-bridge/*.zip
+mcp-server/dist/
