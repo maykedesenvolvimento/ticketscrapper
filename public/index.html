@@ -13,9 +13,36 @@
         }
 
         :root {
+            color-scheme: light;
+            --bg: #f4f6f8;
+            --surface: #ffffff;
+            --surface-2: #eef1f4;
+            --surface-3: #e3e8ed;
+            --border: #d8dfe6;
+            --border-strong: #bcc6d1;
+            --hairline: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --text: #14191f;
+            --text-secondary: #3b4652;
+            --muted: #5c6875;
+            --accent: #248232;
+            --accent-hover: #1d6b29;
+            --accent-fg: #1b6e28;
+            --accent-subtle: rgba(36, 130, 50, 0.10);
+            --accent-border: rgba(36, 130, 50, 0.34);
+            --warn-fg: #9a5b00;
+            --warn-bg: rgba(184, 118, 0, 0.11);
+            --warn-border: rgba(184, 118, 0, 0.34);
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+        }
+
+        html[data-theme="dark"] {
+            color-scheme: dark;
             --bg: #111315;
             --surface: #181b1e;
             --surface-2: #202428;
+            --surface-3: #272c31;
             --border: #2b3036;
             --border-strong: #394149;
             --hairline: inset 0 1px 0 rgba(255, 255, 255, 0.06);
@@ -30,9 +57,6 @@
             --warn-fg: #e8b349;
             --warn-bg: rgba(227, 160, 36, 0.12);
             --warn-border: rgba(227, 160, 36, 0.36);
-            --radius-sm: 6px;
-            --radius-md: 8px;
-            --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
         }
 
         body {
@@ -134,7 +158,7 @@
         }
 
         .btn:hover {
-            background: #272c31;
+            background: var(--surface-3);
             border-color: var(--border-strong);
         }
 
@@ -396,6 +420,13 @@
             }
         }
     </style>
+    <script>
+        (function () {
+            if (localStorage.getItem('cticptu_theme') === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
 </head>
 
 <body>
@@ -429,11 +460,14 @@
                     <span class="brand-unit">IFTM Campus Paracatu</span>
                 </div>
             </a>
-            <div class="top-actions" id="top-actions">
-                <a class="btn ghost" href="/admin.html">
-                    <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
-                    Painel TI
-                </a>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;">
+                <button type="button" class="btn ghost" id="btn-theme" aria-label="Alternar tema"></button>
+                <div class="top-actions" id="top-actions">
+                    <a class="btn ghost" href="/admin.html">
+                        <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2" /><path d="M7 11V7a5 5 0 0 1 10 0v4" /></svg>
+                        Painel TI
+                    </a>
+                </div>
             </div>
         </div>
     </header>
@@ -509,7 +543,30 @@
             external: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6" /><polyline points="15 3 21 3 21 9" /><line x1="10" y1="14" x2="21" y2="3" /></svg>',
             user: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2" /><circle cx="12" cy="7" r="4" /></svg>',
             sliders: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="4" y1="21" x2="4" y2="14" /><line x1="4" y1="10" x2="4" y2="3" /><line x1="12" y1="21" x2="12" y2="12" /><line x1="12" y1="8" x2="12" y2="3" /><line x1="20" y1="21" x2="20" y2="16" /><line x1="20" y1="12" x2="20" y2="3" /><line x1="1" y1="14" x2="7" y2="14" /><line x1="9" y1="8" x2="15" y2="8" /><line x1="17" y1="16" x2="23" y2="16" /></svg>',
+            sun: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>',
+            moon: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>',
         };
+
+        function syncThemeButton() {
+            const btn = document.getElementById('btn-theme');
+            if (!btn) return;
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            btn.innerHTML = isDark ? `${ICONS.sun} Tema claro` : `${ICONS.moon} Tema escuro`;
+            btn.title = isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro';
+        }
+
+        document.getElementById('btn-theme').addEventListener('click', () => {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (isDark) {
+                document.documentElement.removeAttribute('data-theme');
+                localStorage.setItem('cticptu_theme', 'light');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('cticptu_theme', 'dark');
+            }
+            syncThemeButton();
+        });
+        syncThemeButton();
 
         const FALLBACK_LINKS = [
             {

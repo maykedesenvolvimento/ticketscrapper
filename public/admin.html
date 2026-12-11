@@ -13,6 +13,37 @@
         }
 
         :root {
+            color-scheme: light;
+            --bg: #f4f6f8;
+            --surface: #ffffff;
+            --surface-2: #eef1f4;
+            --surface-3: #e3e8ed;
+            --border: #d8dfe6;
+            --border-strong: #bcc6d1;
+            --hairline: 0 1px 2px rgba(15, 23, 42, 0.05);
+            --text: #14191f;
+            --text-secondary: #3b4652;
+            --muted: #5c6875;
+            --accent: #248232;
+            --accent-hover: #1d6b29;
+            --accent-fg: #1b6e28;
+            --accent-subtle: rgba(36, 130, 50, 0.10);
+            --accent-border: rgba(36, 130, 50, 0.34);
+            --warn-fg: #9a5b00;
+            --warn-bg: rgba(184, 118, 0, 0.11);
+            --warn-border: rgba(184, 118, 0, 0.34);
+            --crit-fg: #b42318;
+            --crit-bg: rgba(198, 40, 40, 0.10);
+            --crit-border: rgba(198, 40, 40, 0.34);
+            --radius-sm: 6px;
+            --radius-md: 8px;
+            --radius-lg: 12px;
+            --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        }
+
+        html[data-theme="dark"] {
+            color-scheme: dark;
             --bg: #111315;
             --surface: #181b1e;
             --surface-2: #202428;
@@ -34,11 +65,6 @@
             --crit-fg: #f4a3a3;
             --crit-bg: rgba(224, 82, 82, 0.14);
             --crit-border: rgba(224, 82, 82, 0.42);
-            --radius-sm: 6px;
-            --radius-md: 8px;
-            --radius-lg: 12px;
-            --font-sans: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
-            --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
         }
 
         body {
@@ -487,6 +513,13 @@
             }
         }
     </style>
+    <script>
+        (function () {
+            if (localStorage.getItem('cticptu_theme') === 'dark') {
+                document.documentElement.setAttribute('data-theme', 'dark');
+            }
+        })();
+    </script>
 </head>
 
 <body>
@@ -523,6 +556,7 @@
                     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H20v20H6.5a2.5 2.5 0 0 1 0-5H20" /></svg>
                     Wiki
                 </a>
+                <button type="button" class="btn" id="btn-theme" title="Alternar entre tema claro e escuro"></button>
                 <button type="button" class="btn danger" id="btn-logout" style="display:none;">Sair</button>
             </div>
         </div>
@@ -802,7 +836,33 @@
             localStorage.removeItem('cticptu_token');
             localStorage.removeItem('cticptu_user');
             currentUser = null;
-            initSession();
+            const THEME_ICO = {
+            sun: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>',
+            moon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>',
+        };
+
+        function syncThemeButton() {
+            const btn = document.getElementById('btn-theme');
+            if (!btn) return;
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            btn.innerHTML = isDark ? `${THEME_ICO.sun} Tema claro` : `${THEME_ICO.moon} Tema escuro`;
+            btn.title = isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro';
+        }
+
+        document.getElementById('btn-theme').addEventListener('click', () => {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (isDark) {
+                document.documentElement.removeAttribute('data-theme');
+                localStorage.setItem('cticptu_theme', 'light');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('cticptu_theme', 'dark');
+            }
+            syncThemeButton();
+        });
+        syncThemeButton();
+
+        initSession();
         });
 
         /* ---- LINKS MANAGEMENT ---- */
@@ -1089,6 +1149,32 @@
                 showFeedback(err.message, true);
             }
         }
+
+        const THEME_ICO = {
+            sun: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>',
+            moon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>',
+        };
+
+        function syncThemeButton() {
+            const btn = document.getElementById('btn-theme');
+            if (!btn) return;
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            btn.innerHTML = isDark ? `${THEME_ICO.sun} Tema claro` : `${THEME_ICO.moon} Tema escuro`;
+            btn.title = isDark ? 'Mudar para tema claro' : 'Mudar para tema escuro';
+        }
+
+        document.getElementById('btn-theme').addEventListener('click', () => {
+            const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+            if (isDark) {
+                document.documentElement.removeAttribute('data-theme');
+                localStorage.setItem('cticptu_theme', 'light');
+            } else {
+                document.documentElement.setAttribute('data-theme', 'dark');
+                localStorage.setItem('cticptu_theme', 'dark');
+            }
+            syncThemeButton();
+        });
+        syncThemeButton();
 
         initSession();
     </script>
