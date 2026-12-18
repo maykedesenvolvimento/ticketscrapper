@@ -22,15 +22,19 @@ import {
     type GeminiChatFetcher,
 } from '../wiki/wiki-rag.service';
 import {
+    buildTiScheduleWikiDoc,
     canViewVisibility,
     DEFAULT_PORTAL_LINKS,
+    DEFAULT_TI_SCHEDULE,
     hashPasswordScrypt,
     isTiUser,
     normalizePortalEmail,
     PORTAL_USER_PREFIX,
     sanitizePortalLinksInput,
+    sanitizeTiScheduleInput,
     sanitizeWikiDocInput,
     signPortalJwt,
+    TI_SCHEDULE_WIKI_SLUG,
     toPublicUser,
     verifyPasswordScrypt,
     verifyPortalJwt,
@@ -64,6 +68,8 @@ export interface ApiLambdaDeps {
                 | 'saveSolution'
                 | 'getPortalLinks'
                 | 'savePortalLinks'
+                | 'getTiSchedule'
+                | 'saveTiSchedule'
                 | 'getPortalUser'
                 | 'listPortalUsers'
                 | 'savePortalUser'
@@ -292,6 +298,50 @@ export async function handleApiRequest(
             }
             const saved = await deps.dynamoRepo.savePortalLinks(links);
             return jsonResponse(200, { links: saved });
+        }
+
+        // ---- ESCALA TI (INTERNAL + SYNC WIKI DOC FOR CHAT) ----
+        if (method === 'GET' && rawPath === '/portal/schedule') {
+            const authUser = getAuthUser();
+            if (!authUser) {
+                return jsonResponse(401, { message: 'Login necessário para consultar a escala da TI.' });
+            }
+            if (!isTiUser(authUser)) {
+                return jsonResponse(403, { message: 'Acesso restrito à equipe de TI.' });
+            }
+            const schedule = deps.dynamoRepo.getTiSchedule
+                ? await deps.dynamoRepo.getTiSchedule()
+                : { ...DEFAULT_TI_SCHEDULE };
+            return jsonResponse(200, { schedule });
+        }
+
+        if (method === 'PUT' && rawPath === '/portal/schedule') {
+            const authUser = getAuthUser();
+            if (!authUser) {
+                return jsonResponse(401, { message: 'Login necessário para editar a escala da TI.' });
+            }
+            if (!isTiUser(authUser)) {
+                return jsonResponse(403, { message: 'Acesso restrito à equipe de TI.' });
+            }
+            const body = parseJsonBody();
+            if (!body) return jsonResponse(400, { message: 'Invalid JSON body' });
+            const schedule = sanitizeTiScheduleInput(body.schedule ?? body, authUser.email);
+            if (!schedule) {
+                return jsonResponse(400, { message: 'Envie ao menos um turno regular válido.' });
+            }
+            if (!deps.dynamoRepo.saveTiSchedule) {
+                return jsonResponse(501, { message: 'TI schedule persistence unavailable' });
+            }
+            const saved = await deps.dynamoRepo.saveTiSchedule(schedule);
+            if (deps.dynamoRepo.saveWikiDoc) {
+                const existingDoc = deps.dynamoRepo.getWikiDoc
+                    ? await deps.dynamoRepo.getWikiDoc(`doc-${TI_SCHEDULE_WIKI_SLUG}`)
+                    : null;
+                const wikiDoc = buildTiScheduleWikiDoc(saved, existingDoc ?? undefined);
+                await deps.dynamoRepo.saveWikiDoc(wikiDoc);
+                clearKnowledgeCache();
+            }
+            return jsonResponse(200, { schedule: saved });
         }
 
         // ---- WIKI CUSTOM DOCS (PUBLIC, SERVERS & INTERNAL / SENHAS) ----

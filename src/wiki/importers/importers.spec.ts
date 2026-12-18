@@ -36,6 +36,33 @@ describe('Wiki Importers (DokuWiki & Spreadsheets)', () => {
         expect(doc.visibility).toBe('PUBLIC');
     });
 
+    it('strips ~~NOTOC~~, redacts <decrypt> tags, rewrites internal links and resolves media URLs', () => {
+        const raw = [
+            '~~NOTOC~~',
+            '====== Switch cpd-sw01 ======',
+            'Documentação do switch principal do CPD.',
+            '^ Usuário ^ Senha ^',
+            '| admin | <decrypt>U2FsdGVkX1/secret</decrypt> |',
+            'Veja [[:infra:rede:switches:start|Mapa de Switches]] e {{bypass.png?600|Tela}} e {{:infra:gestao:escala.pdf|PDF}}.',
+        ].join('\n');
+
+        const doc = convertDokuWikiDocument(raw, {
+            filePath: '/tmp/infra/rede/switches/cpd-sw01.txt',
+            namespace: 'infra/rede/switches',
+            category: 'Rede / Switches',
+            visibility: 'INTERNAL',
+            mediaBaseUrl: '/wiki-media',
+        });
+
+        expect(doc.content).not.toContain('~~NOTOC~~');
+        expect(doc.content).not.toContain('U2FsdGVkX1/secret');
+        expect(doc.content).toContain('senha protegida no DokuWiki');
+        expect(doc.content).toContain('[Mapa de Switches](/wiki.html?tab=docs&q=switches)');
+        expect(doc.content).toContain('![Tela](/wiki-media/infra/rede/switches/bypass.png)');
+        expect(doc.content).toContain('[PDF](/wiki-media/infra/gestao/escala.pdf)');
+        expect(doc.summary).toContain('Documentação do switch principal do CPD.');
+    });
+
     it('parses CSV with semicolon/BOM and converts to RESTRICTED/INTERNAL Markdown table', () => {
         const csv = '\uFEFFSwitch;IP;Senha\nSW-Core;10.0.0.1;segredo123\nSW-Lab;10.0.0.2;segredo456\n';
         const rows = parseCsvRows(csv);

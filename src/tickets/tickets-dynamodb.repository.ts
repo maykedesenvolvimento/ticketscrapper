@@ -12,12 +12,15 @@ import {
 import { type RawTicket } from '../scraper/scraper.service';
 import {
     DEFAULT_PORTAL_LINKS,
+    DEFAULT_TI_SCHEDULE,
     normalizePortalEmail,
     PORTAL_LINKS_RECORD_ID,
+    TI_SCHEDULE_RECORD_ID,
     PORTAL_USER_PREFIX,
     WIKI_DOC_PREFIX,
     type PortalLinkItem,
     type PortalUserRecord,
+    type TiScheduleConfig,
     type WikiDocItem,
 } from '../portal/portal.service';
 
@@ -514,6 +517,40 @@ export class TicketsDynamoDbRepository {
             }),
         );
         return links;
+    }
+
+    async getTiSchedule(): Promise<TiScheduleConfig> {
+        if (!this.isEnabled() || !this.docClient) {
+            return { ...DEFAULT_TI_SCHEDULE };
+        }
+        const result = await this.docClient.send(
+            new GetCommand({
+                TableName: this.tableName,
+                Key: { id: TI_SCHEDULE_RECORD_ID },
+            }),
+        );
+        const item = result.Item as { schedule?: TiScheduleConfig } | undefined;
+        if (item && item.schedule && Array.isArray(item.schedule.regular)) {
+            return item.schedule;
+        }
+        return { ...DEFAULT_TI_SCHEDULE };
+    }
+
+    async saveTiSchedule(schedule: TiScheduleConfig): Promise<TiScheduleConfig> {
+        if (!this.isEnabled() || !this.docClient) return schedule;
+        const now = new Date().toISOString();
+        const saved: TiScheduleConfig = { ...schedule, updatedAt: now };
+        await this.docClient.send(
+            new PutCommand({
+                TableName: this.tableName,
+                Item: {
+                    id: TI_SCHEDULE_RECORD_ID,
+                    schedule: saved,
+                    updatedAt: now,
+                },
+            }),
+        );
+        return saved;
     }
 
     async getPortalUser(email: string): Promise<PortalUserRecord | null> {

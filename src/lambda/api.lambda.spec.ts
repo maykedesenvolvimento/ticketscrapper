@@ -353,4 +353,58 @@ describe('api.lambda — handleApiRequest', () => {
         const authedChatBody = JSON.parse(authedChatRes.body ?? '{}');
         expect(authedChatBody.sources.some((s: { id: string }) => s.id === 'doc-switches-bloco-a')).toBe(true);
     });
+
+    it('restricts /portal/schedule to TI and syncs schedule updates to the INTERNAL Wiki doc', async () => {
+        let storedSchedule: any = null;
+        const docsStore: any[] = [];
+        const deps = {
+            dynamoRepo: {
+                isEnabled: () => true,
+                getTableName: () => 'tickets-test',
+                findAll: async () => [],
+                findOne: async () => null,
+                upsertMany: async () => 0,
+                markAbsentAsResolved: async () => 0,
+                getTiSchedule: async () => storedSchedule,
+                saveTiSchedule: async (s: any) => {
+                    storedSchedule = s;
+                    return s;
+                },
+                getWikiDoc: async (id: string) => docsStore.find((d) => d.id === id) ?? null,
+                saveWikiDoc: async (doc: any) => {
+                    const idx = docsStore.findIndex((d) => d.id === doc.id);
+                    if (idx >= 0) docsStore[idx] = doc;
+                    else docsStore.push(doc);
+                    return doc;
+                },
+            },
+            mcpApiKey: 'mcp-secret-key',
+        };
+
+        const unauthRes = await handleApiRequest(makeEvent('GET', '/portal/schedule'), deps);
+        expect(unauthRes.statusCode).toBe(401);
+
+        const putEv = makeEvent('PUT', '/portal/schedule', { 'x-api-key': 'mcp-secret-key' });
+        putEv.body = JSON.stringify({
+            schedule: {
+                sector: 'Coordenação de TIC',
+                period: '2º Semestre de 2026',
+                validUntil: '31/12/2026',
+                regular: [
+                    { shift: 'Manhã', monday: 'Diego', tuesday: 'Diego', wednesday: 'Diego', thursday: 'Diego', friday: 'Mayke' },
+                ],
+                vacations: [],
+                fridayRotation: [{ date: '14/08/2026', member: 'Igor' }],
+                notes: ['Trocas combinadas entre colegas.'],
+            },
+        });
+        const putRes = await handleApiRequest(putEv, deps);
+        expect(putRes.statusCode).toBe(200);
+        expect(storedSchedule?.period).toBe('2º Semestre de 2026');
+        expect(docsStore).toHaveLength(1);
+        expect(docsStore[0].id).toBe('doc-dokuwiki-infra-gestao-escala-trabalho');
+        expect(docsStore[0].visibility).toBe('INTERNAL');
+        expect(docsStore[0].content).toContain('2º Semestre de 2026');
+        expect(docsStore[0].content).toContain('14/08/2026');
+    });
 });

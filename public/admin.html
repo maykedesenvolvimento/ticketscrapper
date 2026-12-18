@@ -597,6 +597,7 @@
             <div class="tabs">
                 <button type="button" class="tab-btn active" id="tab-btn-links" onclick="showTab('links')">Links da página inicial</button>
                 <button type="button" class="tab-btn" id="tab-btn-docs" onclick="showTab('docs')">Documentos e cofre da Wiki</button>
+                <button type="button" class="tab-btn" id="tab-btn-schedule" onclick="showTab('schedule')">Escala TI</button>
                 <button type="button" class="tab-btn" id="tab-btn-users" onclick="showTab('users')" style="display:none;">Equipe TI (usuários)</button>
             </div>
 
@@ -716,6 +717,94 @@
 
                 <div id="users-list" class="list-stack"></div>
             </div>
+
+            <!-- TAB 4: ESCALA TI -->
+            <div class="panel" id="pane-schedule" style="display:none;">
+                <div class="panel-head">
+                    <div>
+                        <h2>Escala de Trabalho da TI (Restrito TI)</h2>
+                        <p>Ao salvar, o documento da Wiki e o chat da IA são atualizados automaticamente.</p>
+                    </div>
+                    <button type="button" class="btn primary" onclick="saveSchedule()">Salvar escala</button>
+                </div>
+
+                <div class="form-grid" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;">
+                    <div class="field">
+                        <label for="sched-sector">Setor</label>
+                        <input id="sched-sector" type="text" placeholder="Coordenação de TIC" />
+                    </div>
+                    <div class="field">
+                        <label for="sched-period">Período</label>
+                        <input id="sched-period" type="text" placeholder="1º Semestre de 2026" />
+                    </div>
+                    <div class="field">
+                        <label for="sched-valid">Vigência até</label>
+                        <input id="sched-valid" type="text" placeholder="31/07/2026" />
+                    </div>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:8px;">
+                    <h3 style="margin:0;font-size:1rem;">Horários Semanais (Período Regular)</h3>
+                    <button type="button" class="btn" onclick="addScheduleRegularRow()">+ Turno</button>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%;border-collapse:collapse;font-size:.9rem;">
+                        <thead>
+                            <tr>
+                                <th style="text-align:left;padding:6px;">Turno</th>
+                                <th style="text-align:left;padding:6px;">Segunda</th>
+                                <th style="text-align:left;padding:6px;">Terça</th>
+                                <th style="text-align:left;padding:6px;">Quarta</th>
+                                <th style="text-align:left;padding:6px;">Quinta</th>
+                                <th style="text-align:left;padding:6px;">Sexta</th>
+                                <th style="width:42px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="sched-regular-body"></tbody>
+                    </table>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                    <h3 style="margin:0;font-size:1rem;">Escalas de Substituição (Férias)</h3>
+                    <button type="button" class="btn" onclick="addScheduleVacationRow()">+ Substituição</button>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%;border-collapse:collapse;font-size:.9rem;">
+                        <thead>
+                            <tr>
+                                <th style="text-align:left;padding:6px;">Ausência / Cenário</th>
+                                <th style="text-align:left;padding:6px;">Manhã</th>
+                                <th style="text-align:left;padding:6px;">Tarde</th>
+                                <th style="text-align:left;padding:6px;">Noite</th>
+                                <th style="width:42px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="sched-vacations-body"></tbody>
+                    </table>
+                </div>
+
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;">
+                    <h3 style="margin:0;font-size:1rem;">Rodízio de Sextas-feiras (Noite)</h3>
+                    <button type="button" class="btn" onclick="addScheduleFridayRow()">+ Data</button>
+                </div>
+                <div style="overflow-x:auto;">
+                    <table style="width:100%;border-collapse:collapse;font-size:.9rem;">
+                        <thead>
+                            <tr>
+                                <th style="text-align:left;padding:6px;width:160px;">Data</th>
+                                <th style="text-align:left;padding:6px;">Responsável / Evento</th>
+                                <th style="width:42px;"></th>
+                            </tr>
+                        </thead>
+                        <tbody id="sched-friday-body"></tbody>
+                    </table>
+                </div>
+
+                <div class="field" style="margin-top:12px;">
+                    <label for="sched-notes">Observações (uma por linha)</label>
+                    <textarea id="sched-notes" rows="3" placeholder="Ex.: Trocas pontuais devem ser combinadas diretamente com o colega..."></textarea>
+                </div>
+            </div>
         </section>
     </main>
 
@@ -729,6 +818,7 @@
         let portalLinks = [];
         let wikiDocs = [];
         let editingDocId = null;
+        let tiSchedule = null;
 
         const esc = s =>
             String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;')
@@ -763,7 +853,7 @@
         }
 
         function showTab(tab) {
-            ['links', 'docs', 'users'].forEach((t) => {
+            ['links', 'docs', 'schedule', 'users'].forEach((t) => {
                 document.getElementById(`pane-${t}`).style.display = t === tab ? 'flex' : 'none';
                 document.getElementById(`tab-btn-${t}`).classList.toggle('active', t === tab);
             });
@@ -799,10 +889,12 @@
                 await Promise.all([
                     loadLinks(),
                     loadDocs(),
+                    loadSchedule(),
                     user.role === 'ADMIN' ? loadUsers() : Promise.resolve(),
                 ]);
 
                 if (window.location.hash === '#docs') showTab('docs');
+                if (window.location.hash === '#schedule') showTab('schedule');
             } catch {
                 localStorage.removeItem('cticptu_token');
                 localStorage.removeItem('cticptu_user');
@@ -836,7 +928,113 @@
             localStorage.removeItem('cticptu_token');
             localStorage.removeItem('cticptu_user');
             currentUser = null;
-            const THEME_ICO = {
+            // ---- ESCALA TI ----
+        async function loadSchedule() {
+            try {
+                const data = await api('/portal/schedule');
+                tiSchedule = data.schedule || {
+                    sector: 'Coordenação de TIC',
+                    period: '',
+                    validUntil: '',
+                    regular: [],
+                    vacations: [],
+                    fridayRotation: [],
+                    notes: [],
+                };
+                renderScheduleEditor();
+            } catch (err) {
+                showFeedback(`Erro ao carregar escala: ${err.message}`, true);
+            }
+        }
+
+        function renderScheduleEditor() {
+            if (!tiSchedule) return;
+            document.getElementById('sched-sector').value = tiSchedule.sector || '';
+            document.getElementById('sched-period').value = tiSchedule.period || '';
+            document.getElementById('sched-valid').value = tiSchedule.validUntil || '';
+            document.getElementById('sched-notes').value = (tiSchedule.notes || []).join('\n');
+
+            const regBody = document.getElementById('sched-regular-body');
+            regBody.innerHTML = (tiSchedule.regular || []).map((r, i) => `
+                <tr>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(r.shift)}" onchange="tiSchedule.regular[${i}].shift=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(r.monday)}" onchange="tiSchedule.regular[${i}].monday=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(r.tuesday)}" onchange="tiSchedule.regular[${i}].tuesday=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(r.wednesday)}" onchange="tiSchedule.regular[${i}].wednesday=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(r.thursday)}" onchange="tiSchedule.regular[${i}].thursday=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(r.friday)}" onchange="tiSchedule.regular[${i}].friday=this.value" /></td>
+                    <td style="padding:4px;"><button type="button" class="btn danger" onclick="tiSchedule.regular.splice(${i},1);renderScheduleEditor()">×</button></td>
+                </tr>
+            `).join('');
+
+            const vacBody = document.getElementById('sched-vacations-body');
+            vacBody.innerHTML = (tiSchedule.vacations || []).map((v, i) => `
+                <tr>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(v.member)}" onchange="tiSchedule.vacations[${i}].member=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(v.morning)}" onchange="tiSchedule.vacations[${i}].morning=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(v.afternoon)}" onchange="tiSchedule.vacations[${i}].afternoon=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(v.night)}" onchange="tiSchedule.vacations[${i}].night=this.value" /></td>
+                    <td style="padding:4px;"><button type="button" class="btn danger" onclick="tiSchedule.vacations.splice(${i},1);renderScheduleEditor()">×</button></td>
+                </tr>
+            `).join('');
+
+            const friBody = document.getElementById('sched-friday-body');
+            friBody.innerHTML = (tiSchedule.fridayRotation || []).map((f, i) => `
+                <tr>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(f.date)}" onchange="tiSchedule.fridayRotation[${i}].date=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(f.member)}" onchange="tiSchedule.fridayRotation[${i}].member=this.value" /></td>
+                    <td style="padding:4px;"><button type="button" class="btn danger" onclick="tiSchedule.fridayRotation.splice(${i},1);renderScheduleEditor()">×</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function addScheduleRegularRow() {
+            if (!tiSchedule) return;
+            tiSchedule.regular.push({ shift: '', monday: '', tuesday: '', wednesday: '', thursday: '', friday: '' });
+            renderScheduleEditor();
+        }
+
+        function addScheduleVacationRow() {
+            if (!tiSchedule) return;
+            tiSchedule.vacations.push({ member: '', morning: '', afternoon: '', night: '', special: false });
+            renderScheduleEditor();
+        }
+
+        function addScheduleFridayRow() {
+            if (!tiSchedule) return;
+            tiSchedule.fridayRotation.push({ date: '', member: '' });
+            renderScheduleEditor();
+        }
+
+        async function saveSchedule() {
+            if (!tiSchedule) return;
+            try {
+                const payload = {
+                    sector: document.getElementById('sched-sector').value.trim(),
+                    period: document.getElementById('sched-period').value.trim(),
+                    validUntil: document.getElementById('sched-valid').value.trim(),
+                    regular: tiSchedule.regular,
+                    vacations: tiSchedule.vacations,
+                    fridayRotation: tiSchedule.fridayRotation,
+                    notes: document.getElementById('sched-notes').value
+                        .split('\n')
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                };
+                const data = await api('/portal/schedule', {
+                    method: 'PUT',
+                    body: JSON.stringify({ schedule: payload }),
+                });
+                tiSchedule = data.schedule;
+                renderScheduleEditor();
+                await loadDocs();
+                showFeedback('Escala salva e sincronizada com a Wiki e o Chat!');
+            } catch (err) {
+                showFeedback(`Erro ao salvar escala: ${err.message}`, true);
+            }
+        }
+
+        const THEME_ICO = {
             sun: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4" /><path d="M12 2v2" /><path d="M12 20v2" /><path d="m4.93 4.93 1.41 1.41" /><path d="m17.66 17.66 1.41 1.41" /><path d="M2 12h2" /><path d="M20 12h2" /><path d="m6.34 17.66-1.41 1.41" /><path d="m19.07 4.93-1.41 1.41" /></svg>',
             moon: '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z" /></svg>',
         };
@@ -1147,6 +1345,112 @@
                 await loadUsers();
             } catch (err) {
                 showFeedback(err.message, true);
+            }
+        }
+
+        // ---- ESCALA TI ----
+        async function loadSchedule() {
+            try {
+                const data = await api('/portal/schedule');
+                tiSchedule = data.schedule || {
+                    sector: 'Coordenação de TIC',
+                    period: '',
+                    validUntil: '',
+                    regular: [],
+                    vacations: [],
+                    fridayRotation: [],
+                    notes: [],
+                };
+                renderScheduleEditor();
+            } catch (err) {
+                showFeedback(`Erro ao carregar escala: ${err.message}`, true);
+            }
+        }
+
+        function renderScheduleEditor() {
+            if (!tiSchedule) return;
+            document.getElementById('sched-sector').value = tiSchedule.sector || '';
+            document.getElementById('sched-period').value = tiSchedule.period || '';
+            document.getElementById('sched-valid').value = tiSchedule.validUntil || '';
+            document.getElementById('sched-notes').value = (tiSchedule.notes || []).join('\n');
+
+            const regBody = document.getElementById('sched-regular-body');
+            regBody.innerHTML = (tiSchedule.regular || []).map((r, i) => `
+                <tr>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(r.shift)}" onchange="tiSchedule.regular[${i}].shift=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(r.monday)}" onchange="tiSchedule.regular[${i}].monday=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(r.tuesday)}" onchange="tiSchedule.regular[${i}].tuesday=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(r.wednesday)}" onchange="tiSchedule.regular[${i}].wednesday=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(r.thursday)}" onchange="tiSchedule.regular[${i}].thursday=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(r.friday)}" onchange="tiSchedule.regular[${i}].friday=this.value" /></td>
+                    <td style="padding:4px;"><button type="button" class="btn danger" onclick="tiSchedule.regular.splice(${i},1);renderScheduleEditor()">×</button></td>
+                </tr>
+            `).join('');
+
+            const vacBody = document.getElementById('sched-vacations-body');
+            vacBody.innerHTML = (tiSchedule.vacations || []).map((v, i) => `
+                <tr>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(v.member)}" onchange="tiSchedule.vacations[${i}].member=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(v.morning)}" onchange="tiSchedule.vacations[${i}].morning=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(v.afternoon)}" onchange="tiSchedule.vacations[${i}].afternoon=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(v.night)}" onchange="tiSchedule.vacations[${i}].night=this.value" /></td>
+                    <td style="padding:4px;"><button type="button" class="btn danger" onclick="tiSchedule.vacations.splice(${i},1);renderScheduleEditor()">×</button></td>
+                </tr>
+            `).join('');
+
+            const friBody = document.getElementById('sched-friday-body');
+            friBody.innerHTML = (tiSchedule.fridayRotation || []).map((f, i) => `
+                <tr>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(f.date)}" onchange="tiSchedule.fridayRotation[${i}].date=this.value" /></td>
+                    <td style="padding:4px;"><input style="width:100%;" value="${esc(f.member)}" onchange="tiSchedule.fridayRotation[${i}].member=this.value" /></td>
+                    <td style="padding:4px;"><button type="button" class="btn danger" onclick="tiSchedule.fridayRotation.splice(${i},1);renderScheduleEditor()">×</button></td>
+                </tr>
+            `).join('');
+        }
+
+        function addScheduleRegularRow() {
+            if (!tiSchedule) return;
+            tiSchedule.regular.push({ shift: '', monday: '', tuesday: '', wednesday: '', thursday: '', friday: '' });
+            renderScheduleEditor();
+        }
+
+        function addScheduleVacationRow() {
+            if (!tiSchedule) return;
+            tiSchedule.vacations.push({ member: '', morning: '', afternoon: '', night: '', special: false });
+            renderScheduleEditor();
+        }
+
+        function addScheduleFridayRow() {
+            if (!tiSchedule) return;
+            tiSchedule.fridayRotation.push({ date: '', member: '' });
+            renderScheduleEditor();
+        }
+
+        async function saveSchedule() {
+            if (!tiSchedule) return;
+            try {
+                const payload = {
+                    sector: document.getElementById('sched-sector').value.trim(),
+                    period: document.getElementById('sched-period').value.trim(),
+                    validUntil: document.getElementById('sched-valid').value.trim(),
+                    regular: tiSchedule.regular,
+                    vacations: tiSchedule.vacations,
+                    fridayRotation: tiSchedule.fridayRotation,
+                    notes: document.getElementById('sched-notes').value
+                        .split('\n')
+                        .map((s) => s.trim())
+                        .filter(Boolean),
+                };
+                const data = await api('/portal/schedule', {
+                    method: 'PUT',
+                    body: JSON.stringify({ schedule: payload }),
+                });
+                tiSchedule = data.schedule;
+                renderScheduleEditor();
+                await loadDocs();
+                showFeedback('Escala salva e sincronizada com a Wiki e o Chat!');
+            } catch (err) {
+                showFeedback(`Erro ao salvar escala: ${err.message}`, true);
             }
         }
 
