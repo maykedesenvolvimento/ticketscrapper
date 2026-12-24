@@ -41,11 +41,11 @@ import {
     verifyPasswordScrypt,
     verifyPortalJwt,
 } from '../portal/portal.service';
+import { getPortalJwtSecret } from '../portal/portal-secret';
 
 @Controller()
 export class TicketsController {
-    private readonly jwtSecret =
-        process.env.PORTAL_JWT_SECRET || 'cticptu-portal-jwt-secret-v1';
+    private readonly jwtSecret = getPortalJwtSecret();
 
     constructor(
         private readonly ticketsService: TicketsService,

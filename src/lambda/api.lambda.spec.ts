@@ -5,6 +5,7 @@ import {
     signPortalJwt,
     type WikiDocItem,
 } from '../portal/portal.service';
+import { getPortalJwtSecret } from '../portal/portal-secret';
 
 function makeEvent(
     method: string,
@@ -210,7 +211,7 @@ describe('api.lambda — handleApiRequest', () => {
         // With valid Bearer token -> 200
         const token = signPortalJwt(
             { email: 'mayke@agidevsolucoes.com.br', name: 'Mayke', role: 'ADMIN' },
-            'cticptu-portal-jwt-secret-v1',
+            getPortalJwtSecret(),
         );
         const authedPut = await handleApiRequest(
             { ...saveEvent, headers: { authorization: `Bearer ${token}` } },

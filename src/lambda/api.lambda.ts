@@ -41,6 +41,7 @@ import {
     type PortalTokenPayload,
     type PortalUserRole,
 } from '../portal/portal.service';
+import { getPortalJwtSecret } from '../portal/portal-secret';
 import type { KnowledgeScope } from '../wiki/wiki-rag.service';
 
 export interface AdAuthResult {
@@ -113,10 +114,7 @@ export async function handleApiRequest(
     const method = (event.requestContext?.http?.method ?? 'GET').toUpperCase();
     const rawPath = (event.rawPath ?? '/').replace(/\/+$/, '') || '/';
     const headers = event.headers ?? {};
-    const jwtSecret =
-        deps.portalJwtSecret ||
-        process.env.PORTAL_JWT_SECRET ||
-        'cticptu-portal-jwt-secret-v1';
+    const jwtSecret = deps.portalJwtSecret || getPortalJwtSecret();
 
     const mcpApiKey =
         deps.mcpApiKey ?? process.env.CTIC_MCP_API_KEY ?? undefined;
@@ -850,8 +848,7 @@ function getDefaultDeps(): ApiLambdaDeps {
             dynamoRepo: new TicketsDynamoDbRepository(configService),
             allowedOrigins,
             scrapeApiToken: process.env.SCRAPE_API_TOKEN || undefined,
-            portalJwtSecret:
-                process.env.PORTAL_JWT_SECRET || 'cticptu-portal-jwt-secret-v1',
+            portalJwtSecret: getPortalJwtSecret(),
             mcpApiKey: process.env.CTIC_MCP_API_KEY || undefined,
             geminiApiKey: process.env.GEMINI_API_KEY || undefined,
             geminiModel: process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite',

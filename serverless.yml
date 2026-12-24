@@ -40,7 +40,7 @@ provider:
     ALERT_BUSINESS_START_HOUR: ${env:ALERT_BUSINESS_START_HOUR, '7'}
     ALERT_BUSINESS_END_HOUR: ${env:ALERT_BUSINESS_END_HOUR, '19'}
     CTICPTU_APP_URL: ${env:CTICPTU_APP_URL, 'https://cticptu.web.app'}
-    PORTAL_JWT_SECRET: ${env:PORTAL_JWT_SECRET, 'cticptu-portal-jwt-secret-v1'}
+    PORTAL_JWT_SECRET: ${env:PORTAL_JWT_SECRET}
     CTIC_MCP_API_KEY: ${env:CTIC_MCP_API_KEY, ''}
     GEMINI_API_KEY: ${env:GEMINI_API_KEY, ''}
     GEMINI_MODEL: ${env:GEMINI_MODEL, 'gemini-3.5-flash-lite'}
@@ -126,7 +126,11 @@ resources:
 
     CticptuTicketsTable:
       Type: AWS::DynamoDB::Table
+      DeletionPolicy: Retain
+      UpdateReplacePolicy: Retain
       Properties:
+        PointInTimeRecoverySpecification:
+          PointInTimeRecoveryEnabled: true
         TableName: CticptuTickets-${self:provider.stage}
         BillingMode: PAY_PER_REQUEST
         AttributeDefinitions:
@@ -140,3 +144,88 @@ resources:
             Value: IFTM
           - Key: Service
             Value: cticptu
+
+    # Backup diário: exportação nativa do DynamoDB (usa o PITR) para bucket privado.
+    BackupBucket:
+      Type: AWS::S3::Bucket
+      DeletionPolicy: Retain
+      UpdateReplacePolicy: Retain
+      Properties:
+        BucketName: cticptu-backup-storage-${self:provider.stage}
+        PublicAccessBlockConfiguration:
+          BlockPublicAcls: true
+          BlockPublicPolicy: true
+          IgnorePublicAcls: true
+          RestrictPublicBuckets: true
+        BucketEncryption:
+          ServerSideEncryptionConfiguration:
+            - ServerSideEncryptionByDefault:
+                SSEAlgorithm: AES256
+        LifecycleConfiguration:
+          Rules:
+            - Id: expire-snapshots
+              Status: Enabled
+              ExpirationInDays: 30
+              AbortIncompleteMultipartUpload:
+                DaysAfterInitiation: 2
+
+    BackupBucketPolicy:
+      Type: AWS::S3::BucketPolicy
+      Properties:
+        Bucket: !Ref BackupBucket
+        PolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+            - Sid: DenyInsecureTransport
+              Effect: Deny
+              Principal: '*'
+              Action: s3:*
+              Resource:
+                - !GetAtt BackupBucket.Arn
+                - !Sub '${BackupBucket.Arn}/*'
+              Condition:
+                Bool:
+                  aws:SecureTransport: 'false'
+
+    BackupSchedulerRole:
+      Type: AWS::IAM::Role
+      Properties:
+        RoleName: cticptu-backend-${self:provider.stage}-backup-scheduler
+        AssumeRolePolicyDocument:
+          Version: '2012-10-17'
+          Statement:
+            - Effect: Allow
+              Principal:
+                Service: scheduler.amazonaws.com
+              Action: sts:AssumeRole
+              Condition:
+                StringEquals:
+                  aws:SourceAccount: !Ref AWS::AccountId
+        Policies:
+          - PolicyName: export-tickets
+            PolicyDocument:
+              Version: '2012-10-17'
+              Statement:
+                - Effect: Allow
+                  Action: dynamodb:ExportTableToPointInTime
+                  Resource: !GetAtt CticptuTicketsTable.Arn
+                - Effect: Allow
+                  Action:
+                    - s3:PutObject
+                    - s3:AbortMultipartUpload
+                  Resource: !Sub '${BackupBucket.Arn}/backups/*'
+
+    TicketsBackupSchedule:
+      Type: AWS::Scheduler::Schedule
+      Properties:
+        Name: cticptu-backend-${self:provider.stage}-backup-tickets
+        ScheduleExpression: cron(0 6 * * ? *)
+        FlexibleTimeWindow:
+          Mode: 'OFF'
+        Target:
+          Arn: arn:aws:scheduler:::aws-sdk:dynamodb:exportTableToPointInTime
+          RoleArn: !GetAtt BackupSchedulerRole.Arn
+          RetryPolicy:
+            MaximumEventAgeInSeconds: 3600
+            MaximumRetryAttempts: 5
+          Input: !Sub '{"TableArn":"${CticptuTicketsTable.Arn}","ClientToken":"<aws.scheduler.execution-id>","S3Bucket":"${BackupBucket}","S3Prefix":"backups/${self:provider.stage}/<aws.scheduler.scheduled-time>/CticptuTickets","S3SseAlgorithm":"AES256","ExportFormat":"DYNAMODB_JSON"}'
